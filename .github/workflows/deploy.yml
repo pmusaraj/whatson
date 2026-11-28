@@ -1,0 +1,104 @@
+name: Deploy site
+
+on:
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: Build and validate everything but skip the deploy
+        type: boolean
+        default: false
+
+# Manual deploys for code/CSS changes. This never rebuilds the guide: it
+# mirrors the live payloads first so a deploy ships the current guide data,
+# not the stale copies committed in git. Serialized with the refresh
+# workflows via the shared concurrency group, and Cloudflare dashboard
+# auto-builds from git must stay OFF (a plain git checkout would ship an
+# empty/stale guide).
+concurrency:
+  group: refresh-epg
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v6
+
+      - name: Set up Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: "3.x"
+
+      - name: Set up Node
+        uses: actions/setup-node@v6
+        with:
+          node-version: "24"
+
+      - name: Fetch live guide payloads
+        run: |
+          mkdir -p web/data/uhf
+          # Mirror the deployed payloads into web/data so the deploy ships
+          # the current guide, not the stale copies in git.
+          python3 scripts/build_editor_picks.py \
+            --from-url https://heywhatson.tv/data \
+            --data-dir web/data \
+            --dump-candidates /tmp/candidates.json
+          for file in summary.json channels.json preview.json validation.json \
+              epg.xml epg-stable.xml epg.xml.gz epg-stable.xml.gz; do
+            curl -sf --retry 3 --max-time 300 \
+              "https://heywhatson.tv/data/uhf/${file}" -o "web/data/uhf/${file}"
+          done
+          # Ship the currently deployed (fresh) picks instead of the stale
+          # copy committed in git.
+          curl -sf --retry 3 --max-time 60 \
+            https://heywhatson.tv/data/editors-picks.json -o web/data/editors-picks.json
+          ls -la web/data web/data/uhf
+
+      - name: Render picks and series pages
+        run: |
+          python3 scripts/build_editor_picks_html.py
+          python3 scripts/build_series_report.py --render-only
+
+      - name: Validate deployable site
+        run: |
+          python3 - <<'EOF'
+          import json
+          from pathlib import Path
+
+          web_data = Path("web/data")
+          countries = json.loads((web_data / "countries.json").read_text())["countries"]
+          assert countries, "countries.json has no countries"
+          total = 0
+          for entry in countries:
+              for key in ("dataUrl", "premiumDataUrl"):
+                  path = Path("web") / entry[key]
+                  assert path.exists(), f"missing {path}"
+                  payload = json.loads(path.read_text())
+                  total += payload.get("channelCount", 0)
+          print(f"countries={len(countries)} totalChannels={total}")
+          assert total > 100, f"suspiciously few channels: {total}"
+
+          for name in ("editors-picks.json", "series.json"):
+              json.loads((web_data / name).read_text())
+              print(f"{name} ok")
+
+          html = Path("web/index.html").read_text()
+          assert "editor-picks:start" in html, "picks not rendered into index.html"
+          print("index.html ok")
+          EOF
+
+      - name: Deploy to Cloudflare Workers
+        if: ${{ !inputs.dry_run }}
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: npx -y wrangler deploy
+
+      - name: Delete generated build artifacts
+        if: always()
+        run: rm -rf __pycache__ scripts/__pycache__ tests/__pycache__
