@@ -1466,6 +1466,7 @@ html body :is(.schedule-wrap, .schedule-header, .time-header, .time-axis, .guide
 
 .editor-pick-grid-lanes {
   max-height: 24.5rem;
+  overflow-x: hidden;
   overflow-y: auto;
 }
 
