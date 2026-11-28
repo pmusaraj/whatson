@@ -25,7 +25,7 @@ OPENCODE_GO_MODELS = ("gpt-6-luna", "claude-haiku-5-5")
 MAX_RESPONSE_BYTES = 524_288
 # Models whose chat-completions API rejects the temperature parameter.
 OPENCODE_GO_NO_TEMPERATURE = frozenset({"claude-haiku-5-5"})
-PICK_LIMIT = 20
+PICK_LIMIT = 30
 CANDIDATES_PER_COUNTRY = 10
 LOOKAHEAD_HOURS = 48
 SIMULCAST_WINDOW = timedelta(minutes=90)
@@ -310,7 +310,7 @@ def validate_selection(content, candidates, selected_groups=None, model=None):
         detail += f" expansion={selected_groups is not None} keys={sorted(result.keys()) if isinstance(result, dict) else None}"
         raise ValueError(f"OpenCode Go response had invalid picks ({detail})")
     if selected_groups is None and len(groups) > PICK_LIMIT:
-        # Groups arrive most noteworthy first: keep the best 20 rather than
+        # Groups arrive most noteworthy first: keep the best 30 rather than
         # discarding an otherwise valid selection.
         print(f"warning: keeping the first {PICK_LIMIT} of {len(groups)} editor-pick groups", file=sys.stderr)
         groups = groups[:PICK_LIMIT]

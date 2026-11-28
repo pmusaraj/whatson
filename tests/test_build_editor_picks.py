@@ -267,22 +267,23 @@ class BuildEditorPicksTest(unittest.TestCase):
         self.assertNotEqual(build_editor_picks.candidate_event_key(generic),
                             build_editor_picks.candidate_event_key({**generic, "subtitle": "Gamma vs Delta"}))
 
-    def test_selection_accepts_twenty_picks_and_truncates_twenty_one(self):
+    def test_selection_accepts_limit_picks_and_truncates_over_limit(self):
+        limit = build_editor_picks.PICK_LIMIT
         candidates = [
             {"id": f"event-{index}", "title": f"Live event {index}",
              "channelId": f"channel-{index}", "highlightType": "liveSport",
              "startAt": "2026-09-04T18:00:00Z", "endAt": "2026-09-04T20:00:00Z"}
-            for index in range(21)
+            for index in range(limit + 1)
         ]
         candidates.append({**candidates[0], "id": "simulcast", "channelId": "other-channel"})
-        groups = [{"title": item["title"], "pick_ids": [item["id"]]} for item in candidates[:20]]
+        groups = [{"title": item["title"], "pick_ids": [item["id"]]} for item in candidates[:limit]]
         selected = build_editor_picks.validate_selection(json.dumps({"picks": groups}), candidates)
-        self.assertEqual(len(selected), 20)
+        self.assertEqual(len(selected), limit)
         self.assertEqual([channel["channelId"] for channel in selected[0]["channels"]], ["channel-0", "other-channel"])
-        groups.append({"title": "Event 20", "pick_ids": ["event-20"]})
+        groups.append({"title": "Extra event", "pick_ids": [f"event-{limit}"]})
         selected = build_editor_picks.validate_selection(json.dumps({"picks": groups}), candidates)
-        self.assertEqual(len(selected), 20)
-        self.assertNotIn("Event 20", [pick["title"] for pick in selected])
+        self.assertEqual(len(selected), limit)
+        self.assertNotIn("Extra event", [pick["title"] for pick in selected])
 
     def test_selection_adds_same_event_channels_the_model_omits(self):
         candidates = [
@@ -384,7 +385,7 @@ class BuildEditorPicksTest(unittest.TestCase):
         self.assertEqual(request.full_url, "https://opencode.ai/zen/go/v1/chat/completions")
         body = json.loads(request.data)
         self.assertEqual(body["model"], build_editor_picks.OPENCODE_GO_MODELS[0])
-        self.assertIn("Select up to 20", body["messages"][1]["content"])
+        self.assertIn(f"Select up to {build_editor_picks.PICK_LIMIT}", body["messages"][1]["content"])
         self.assertEqual(request.get_header("Authorization"), "Bearer key")
         self.assertEqual(request.get_header("User-agent"), "whatson-editor-picks/1.0")
         self.assertEqual(request.get_header("X-opencode-session"), "whatson-editor-picks")
