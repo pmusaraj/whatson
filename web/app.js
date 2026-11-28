@@ -1208,7 +1208,9 @@ function renderEditorPickGrid(picks) {
     const status = pickStatus(pick, state.now);
     const league = pickLeague(pick);
     const left = pct(new Date(pick.startAt).getTime());
-    const width = Math.max(pct(new Date(pick.endAt).getTime()) - left, 4);
+    // Clamp so blocks never overhang the lane (left + width <= 100): overhang
+    // creates scrollable overflow and a second horizontal scrollbar on lanes.
+    const width = Math.min(100 - left, Math.max(pct(new Date(pick.endAt).getTime()) - left, 4));
     const leagueLabel = league ? league.label : "";
     const liveHead = status.kind === "live"
       ? `<span class="editor-pick-live-dot" aria-hidden="true"></span>Live${leagueLabel ? ` · ${escapeHtml(leagueLabel)}` : ""}`
