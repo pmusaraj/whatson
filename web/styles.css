@@ -1465,7 +1465,7 @@ html body :is(.schedule-wrap, .schedule-header, .time-header, .time-axis, .guide
 .editor-pick-grid-scroll { overflow-x: auto; min-width: 0; }
 
 .editor-pick-grid-lanes {
-  max-height: 17rem;
+  max-height: 24.5rem;
   overflow-y: auto;
 }
 
@@ -1771,7 +1771,7 @@ html body :is(.schedule-wrap, .schedule-header, .time-header, .time-axis, .guide
 .editor-pick-watch strong { color: var(--text); }
 
 @media (max-width: 860px) {
-  .editor-pick-grid-lanes { max-height: 24rem; }
+  .editor-pick-grid-lanes { max-height: 26.5rem; }
   .editor-pick-grid-lane { min-height: 6.5rem; }
   .editor-pick-grid-inner { min-width: 720px; }
   .editor-pick-grid-tick:nth-of-type(even) { display: none; }

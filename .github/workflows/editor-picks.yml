@@ -76,7 +76,7 @@ jobs:
           from pathlib import Path
           picks = json.loads(Path("web/data/editors-picks.json").read_text())
           assert isinstance(picks.get("picks"), list), "picks must be a list"
-          assert len(picks["picks"]) <= 20, "too many picks"
+          assert len(picks["picks"]) <= 30, "too many picks"
           for pick in picks["picks"]:
               assert pick.get("title"), "pick without title"
               assert pick.get("channels"), "pick without channels"
