@@ -54,6 +54,10 @@ jobs:
             curl -sf --retry 3 --max-time 300 \
               "https://heywhatson.tv/data/uhf/${file}" -o "web/data/uhf/${file}"
           done
+          for file in channel-aliases.json epg-sports.xml epg-sports.xml.gz; do
+            curl -sf --retry 3 --max-time 300 \
+              "https://heywhatson.tv/data/uhf/${file}" -o "web/data/uhf/${file}" || rm -f "web/data/uhf/${file}"
+          done
           ls -la web/data web/data/uhf
 
       - name: Generate editor picks
@@ -63,6 +67,9 @@ jobs:
           python3 scripts/build_editor_picks.py \
             --data-dir web/data \
             --output web/data/editors-picks.json
+          python3 scripts/build_live_sports.py \
+            --data-dir web/data \
+            --output web/data/live-sports.json
 
       - name: Render picks and series pages
         run: |
@@ -81,6 +88,9 @@ jobs:
               assert pick.get("title"), "pick without title"
               assert pick.get("channels"), "pick without channels"
           print(f"picks={len(picks['picks'])} ok")
+          live_sports = json.loads(Path("web/data/live-sports.json").read_text())
+          assert isinstance(live_sports.get("picks"), list), "live-sports.json picks must be a list"
+          print(f"liveSports={len(live_sports['picks'])} ok")
           html = Path("web/index.html").read_text()
           assert "editor-picks:start" in html, "picks not rendered into index.html"
           print("index.html ok")

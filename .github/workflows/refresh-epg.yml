@@ -60,6 +60,7 @@ jobs:
           path: |
             data/normalized
             web/data/uhf
+            web/data/live-sports.json
           key: guide-snapshots-${{ github.run_id }}
           restore-keys: guide-snapshots-
 
@@ -119,13 +120,17 @@ jobs:
           print(f"countries={len(countries)} totalChannels={total}")
           assert total > 100, f"suspiciously few channels: {total}"
 
-          for name in ("editors-picks.json", "series.json"):
+          for name in ("editors-picks.json", "live-sports.json", "series.json"):
               json.loads((web_data / name).read_text())
               print(f"{name} ok")
+          live_sports = json.loads((web_data / "live-sports.json").read_text())
+          assert isinstance(live_sports.get("picks"), list), "live-sports.json picks must be a list"
 
           summary = web_data / "uhf" / "summary.json"
           if summary.exists():
               print("uhf summary ok:", json.loads(summary.read_text()).get("generatedAt"))
+              assert (web_data / "uhf" / "channel-aliases.json").exists(), "missing web/data/uhf/channel-aliases.json"
+              assert (web_data / "uhf" / "epg-sports.xml.gz").exists(), "missing web/data/uhf/epg-sports.xml.gz"
           else:
               print("::warning::web/data/uhf/summary.json missing (no UHF output this run)")
           EOF
@@ -136,6 +141,7 @@ jobs:
           path: |
             data/normalized
             web/data/uhf
+            web/data/live-sports.json
           key: guide-snapshots-${{ github.run_id }}
 
       - name: Deploy to Cloudflare Workers

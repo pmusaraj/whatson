@@ -107,7 +107,65 @@ class BuildWebDataTest(unittest.TestCase):
         self.assertTrue(build_web_data.is_premium_sports_channel("Any.id", "DAZN 1", set()))
         self.assertTrue(build_web_data.is_premium_sports_channel("SkySportsMainEvent.uk", "Movies", set()))
         self.assertTrue(build_web_data.is_premium_sports_channel("Tennis.id", "Tennis Channel", set()))
+        self.assertTrue(build_web_data.is_premium_sports_channel("BoxOffice.uk", "Sky Sports Box Office", set()))
+        self.assertTrue(build_web_data.is_premium_sports_channel("UFCFightPass.us", "UFC Fight Pass", set()))
+        self.assertTrue(build_web_data.is_premium_sports_channel("ESPNPlus.us", "ESPN+", set()))
+        self.assertTrue(build_web_data.is_premium_sports_channel("CanalPlusLive1.fr", "Canal+ Live 1", set()))
+        self.assertTrue(build_web_data.is_premium_sports_channel("beINSportsMax4.fr", "beIN Sports Max 4", set()))
         self.assertFalse(build_web_data.is_premium_sports_channel("News.id", "World News", set()))
+
+    def test_structured_program_flags_and_canonical_ids(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            guide = root / "guide.xml"
+            guide.write_text(
+                """<?xml version="1.0" encoding="UTF-8"?>
+<tv>
+  <channel id="SkySportsBoxOffice.uk"><display-name>Sky Sports Box Office</display-name></channel>
+  <channel id="SkySportsPremierLeague.uk"><display-name>Sky Sports Premier League</display-name></channel>
+  <programme start="20260502180000 +0000" stop="20260502210000 +0000" channel="SkySportsBoxOffice.uk">
+    <title>Championship Boxing: Main Card</title>
+    <category>Sports</category>
+  </programme>
+  <programme start="20260502140000 +0000" stop="20260502160000 +0000" channel="SkySportsPremierLeague.uk">
+    <title>Premier League: Arsenal vs Chelsea</title>
+    <category>Sports</category>
+  </programme>
+  <programme start="20260502163000 +0000" stop="20260502173000 +0000" channel="SkySportsPremierLeague.uk">
+    <title>Arsenal vs Chelsea Highlights</title>
+    <category>Sports</category>
+  </programme>
+</tv>
+""",
+                encoding="utf-8",
+            )
+            payload = build_web_data.build_country_payload(
+                "UK",
+                [build_web_data.LocalGuide(guide, "Sky UK", "sky-uk")],
+                root,
+                datetime(2026, 5, 2, 13, 0, tzinfo=timezone.utc),
+                premium_sports_only=True,
+            )
+
+        by_id = {ch["id"]: ch for ch in payload["channels"]}
+        self.assertEqual(by_id["SkySportsBoxOffice.uk"]["canonicalNetworkId"], "sky_sports_box_office_uk")
+        ppv_prog = by_id["SkySportsBoxOffice.uk"]["programs"][0]
+        self.assertTrue(ppv_prog["isPPV"])
+        self.assertTrue(ppv_prog["isLive"])
+        self.assertFalse(ppv_prog["isReplay"])
+
+        self.assertEqual(by_id["SkySportsPremierLeague.uk"]["canonicalNetworkId"], "sky_sports_premier_league_uk")
+        live_prog, replay_prog = by_id["SkySportsPremierLeague.uk"]["programs"]
+        self.assertTrue(live_prog["isLive"])
+        self.assertFalse(live_prog["isReplay"])
+        self.assertEqual(live_prog["matchupKey"], "arsenal|chelsea")
+        self.assertFalse(replay_prog["isLive"])
+        self.assertTrue(replay_prog["isReplay"])
+        self.assertEqual(
+            build_web_data.extract_matchup_key("Premier League 26/27 - Newcastle United x Arsenal (Direto)"),
+            build_web_data.extract_matchup_key("Newcastle United x Arsenal - Premier League (Direto)"),
+        )
+        self.assertEqual(build_web_data.infer_sport_type("ISU Grand Prix of Figure Skating", None, []), "Winter sports")
 
     def test_build_country_payload_can_filter_premium_sports_channels(self):
         with tempfile.TemporaryDirectory() as tmp:

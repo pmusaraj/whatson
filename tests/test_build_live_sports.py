@@ -1,0 +1,180 @@
+import json
+import tempfile
+import unittest
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+
+from scripts import build_live_sports
+
+
+class BuildLiveSportsTest(unittest.TestCase):
+    def setUp(self):
+        self.now = datetime(2026, 9, 18, 12, 0, tzinfo=timezone.utc)
+
+    def _write_payload(self, directory: Path, filename: str, country: str, channels: list[dict]) -> None:
+        (directory / filename).write_text(
+            json.dumps(
+                {
+                    "country": country,
+                    "countryName": country,
+                    "channels": channels,
+                }
+            ),
+            encoding="utf-8",
+        )
+
+    def test_uncapped_collection_and_replays_filtered(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            data_dir = Path(tmp)
+            programs = []
+            for idx in range(15):
+                start = (self.now + timedelta(minutes=30 * idx)).isoformat().replace("+00:00", "Z")
+                end = (self.now + timedelta(minutes=30 * idx + 120)).isoformat().replace("+00:00", "Z")
+                programs.append(
+                    {
+                        "title": f"TeamA{idx} vs TeamB{idx}",
+                        "sportType": "Football",
+                        "isLive": True,
+                        "isReplay": False,
+                        "startAt": start,
+                        "endAt": end,
+                    }
+                )
+            programs.append(
+                {
+                    "title": "TeamA0 vs TeamB0",
+                    "sportType": "Football",
+                    "isReplay": True,
+                    "isLive": False,
+                    "startAt": "2026-09-18T18:00:00Z",
+                    "endAt": "2026-09-18T20:00:00Z",
+                }
+            )
+            programs.append(
+                {
+                    "title": "Sports Documentary",
+                    "categories": ["Documentary"],
+                    "sportType": "Football",
+                    "isLive": True,
+                    "startAt": "2026-09-18T14:00:00Z",
+                    "endAt": "2026-09-18T15:00:00Z",
+                }
+            )
+            us_programs = []
+            for idx in range(12):
+                start = (self.now + timedelta(hours=1, minutes=20 * idx)).isoformat().replace("+00:00", "Z")
+                end = (self.now + timedelta(hours=3, minutes=20 * idx)).isoformat().replace("+00:00", "Z")
+                us_programs.append(
+                    {
+                        "title": f"Lakers vs Celtics {idx}",
+                        "sportType": "Basketball",
+                        "isLive": True,
+                        "startAt": start,
+                        "endAt": end,
+                    }
+                )
+            self._write_payload(data_dir, "premium-UK.json", "UK", [{"id": "Sky.uk", "name": "Sky Sports", "programs": programs}])
+            self._write_payload(data_dir, "premium-US.json", "US", [{"id": "ESPN.us", "name": "ESPN", "programs": us_programs}])
+
+            payload = build_live_sports.build_live_sports_payload(data_dir, now=self.now)
+
+        self.assertEqual(payload["eventCount"], 27)
+        self.assertEqual(len(payload["picks"]), 27)
+        titles = {event["title"] for event in payload["picks"]}
+        self.assertNotIn("Sports Documentary", titles)
+
+    def test_cross_country_simulcasts_group_and_distant_matches_stay_separate(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            data_dir = Path(tmp)
+            self._write_payload(
+                data_dir,
+                "premium-UK.json",
+                "UK",
+                [
+                    {
+                        "id": "SkySportsMainEvent.uk",
+                        "name": "Sky Sports Main Event",
+                        "canonicalNetworkId": "sky_sports_main_event_uk",
+                        "programs": [
+                            {
+                                "title": "Premier League: Arsenal vs Chelsea",
+                                "sportType": "Football",
+                                "competition": "Premier League",
+                                "matchupKey": "arsenal|chelsea",
+                                "isLive": True,
+                                "startAt": "2026-09-18T15:00:00Z",
+                                "endAt": "2026-09-18T17:00:00Z",
+                            },
+                            {
+                                "title": "Premier League: Arsenal vs Chelsea",
+                                "sportType": "Football",
+                                "matchupKey": "arsenal|chelsea",
+                                "isLive": True,
+                                "startAt": "2026-09-19T18:00:00Z",
+                                "endAt": "2026-09-19T20:00:00Z",
+                            },
+                        ],
+                    }
+                ],
+            )
+            self._write_payload(
+                data_dir,
+                "premium-FR.json",
+                "FR",
+                [
+                    {
+                        "id": "CanalPlusFoot.fr",
+                        "name": "CANAL+FOOT",
+                        "canonicalNetworkId": "canal_plus_foot_fr",
+                        "programs": [
+                            {
+                                "title": "En direct : Arsenal / Chelsea",
+                                "sportType": "Football",
+                                "matchupKey": "arsenal|chelsea",
+                                "isLive": True,
+                                "startAt": "2026-09-18T15:10:00Z",
+                                "endAt": "2026-09-18T17:05:00Z",
+                            }
+                        ],
+                    }
+                ],
+            )
+            self._write_payload(
+                data_dir,
+                "US.json",
+                "US",
+                [
+                    {
+                        "id": "tvguide:UFCBox.us",
+                        "name": "UFC PPV",
+                        "programs": [
+                            {
+                                "title": "UFC 320: Fighter A vs Fighter B",
+                                "sportType": "Combat sports",
+                                "isLive": True,
+                                "isPPV": True,
+                                "startAt": "2026-09-18T22:00:00Z",
+                                "endAt": "2026-09-19T01:00:00Z",
+                            }
+                        ],
+                    }
+                ],
+            )
+
+            out_file = data_dir / "live-sports.json"
+            payload = build_live_sports.build_live_sports_payload(data_dir, now=self.now)
+            build_live_sports.write_live_sports_output(payload, out_file)
+            reloaded = json.loads(out_file.read_text(encoding="utf-8"))
+
+        # Second Arsenal vs Chelsea is a repeat within the same country (>30m later) so filtered out, leaving 2 events:
+        self.assertEqual(reloaded["eventCount"], 2)
+        soccer, ppv = reloaded["picks"]
+        self.assertEqual(len(soccer["channels"]), 2)
+        self.assertEqual({ch["country"] for ch in soccer["channels"]}, {"UK", "FR"})
+        self.assertEqual(soccer["channels"][0]["canonicalNetworkId"], "canal_plus_foot_fr")
+        self.assertEqual(soccer["channels"][1]["canonicalNetworkId"], "sky_sports_main_event_uk")
+        self.assertTrue(ppv["isPPV"])
+
+
+if __name__ == "__main__":
+    unittest.main()

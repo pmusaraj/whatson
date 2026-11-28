@@ -18,6 +18,7 @@ import csv
 import gzip
 import json
 import sys
+import unicodedata
 from collections import Counter, defaultdict
 from datetime import datetime, timezone
 from pathlib import Path
@@ -25,8 +26,10 @@ from xml.etree import ElementTree as ET
 import re
 
 try:
+    from build_web_data import canonical_network_id, is_premium_sports_channel
     from xmltv_utils import is_short_programme
 except ModuleNotFoundError:
+    from scripts.build_web_data import canonical_network_id, is_premium_sports_channel
     from scripts.xmltv_utils import is_short_programme
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -35,9 +38,49 @@ NORMALIZED_DIR = ROOT / "data" / "normalized"
 OUT_DIR = ROOT / "web" / "data" / "uhf"
 OUT_XML = OUT_DIR / "epg.xml"
 OUT_GZ = OUT_DIR / "epg.xml.gz"
+OUT_SPORTS_XML = OUT_DIR / "epg-sports.xml"
+OUT_SPORTS_GZ = OUT_DIR / "epg-sports.xml.gz"
+OUT_ALIASES_JSON = OUT_DIR / "channel-aliases.json"
 OUT_CHANNELS_CSV = OUT_DIR / "channels.csv"
 OUT_CHANNELS_JSON = OUT_DIR / "channels.json"
 OUT_SUMMARY_JSON = OUT_DIR / "summary.json"
+
+SPORTS_MAPPING_NAME_RE = re.compile(
+    r"\b(?:equidia|automoto|l[' ]?equipe|golf\+?|golf\s*channel|combat|fight|ufc|"
+    r"sky\s*sports?\s*box\s*office|tnt\s*sports?\s*box\s*office|dazn\s*ppv|\bppv\b|"
+    r"sports?|nba|nfl|nhl|mlb|mls|f\s*1|tennis|padel|racing)\b",
+    re.I,
+)
+_NON_SPORTS_EXCLUSION_RE = re.compile(
+    r"(?:canal\s*(?:\+|plus)?\s*(?:kids|cin[eé]mas?|docs|family|series|s[eé]ries|grand\s*[eé]cran|box\s*office)|"
+    r"canalplus(?:kids|cinemas?|docs|family|series|grandecran|boxoffice)|"
+    r"(?:accion|cine(?:\s*espanol)?|cocina|comedia|decasa|drama|estrenos|series)\s*(?:por\s*movistar)?|"
+    r"movistar\s+(?:accion|cine|cocina|comedia|decasa|drama|estrenos|series)|"
+    r"\beuronews\b|\bchasse\b)",
+    re.I,
+)
+_ALIAS_PREFIX_RE = re.compile(
+    r"^\s*[\[\(]?([A-Za-z]{2,14})[\]\)]?\s*[:\|\-–—/]+\s*(.+)$"
+)
+_ALIAS_COUNTRY_PREFIXES = {
+    "us", "usa", "united states", "uk", "gb", "gbr", "united kingdom",
+    "ca", "can", "canada", "fr", "fra", "france", "french",
+    "es", "esp", "sp", "spain", "espana", "pt", "prt", "portugal",
+    "de", "deu", "ger", "germany", "dach",
+}
+_ALIAS_SECONDARY_TAGS = {
+    "sp", "sport", "sports", "fr", "en", "uk", "us", "ca", "pt", "de", "es",
+    "hd", "fhd", "uhd", "sd", "tv", "vip", "raw", "live", "ppv",
+}
+_ALIAS_NOISE_TOKENS = {
+    "uhd", "4k", "2160p", "fhd", "1080p", "1080i", "hd", "720p", "sd", "480p",
+    "60fps", "50fps", "30fps", "fps", "raw", "hevc", "h265", "h264",
+    "vip", "backup", "bk", "hq", "low", "ultra",
+    "v1", "v2", "v3", "v4", "hd1", "hd2", "fhd1",
+}
+_ALIAS_TRAILING_COUNTRY_TOKENS = {
+    "us", "usa", "uk", "gb", "ca", "can", "qc", "fr", "es", "esp", "sp", "pt", "de", "ger",
+}
 
 CHANNEL_FIELDS = [
     "custom_xmltv_id",
@@ -247,25 +290,152 @@ def build_xmltv(rows: list[dict[str, str]]) -> tuple[ET.ElementTree, dict]:
     return ET.ElementTree(tv), summary
 
 
+def _display_path(path: Path) -> str:
+    try:
+        return str(path.relative_to(ROOT))
+    except ValueError:
+        return str(path)
+
+
+def is_sports_mapping_row(row: dict[str, str]) -> bool:
+    """Return True if a UHF mapping row represents a sports/PPV channel by name or target ID."""
+    target_id = (row.get("target_xmltv_id") or "").strip()
+    target_name = (row.get("target_name") or "").strip()
+    name = (row.get("name") or "").strip()
+    combined = f"{target_id} {target_name} {name}"
+    if _NON_SPORTS_EXCLUSION_RE.search(combined):
+        return False
+    if is_premium_sports_channel(target_id, target_name, set()):
+        return True
+    if is_premium_sports_channel(target_id, name, set()):
+        return True
+    if SPORTS_MAPPING_NAME_RE.search(combined):
+        return True
+    return False
+
+
+def _normalize_alias_name(name: str) -> str:
+    working = name.strip()
+    compound = re.match(
+        r"^\s*[\[\(]?([A-Za-z]{2,14})[\-\s_]([A-Za-z]{2,6})[\]\)]?\s*[:\|\-–—/]+\s*(.+)$",
+        working,
+    )
+    if compound and compound.group(1).lower() in _ALIAS_COUNTRY_PREFIXES and compound.group(2).lower() in _ALIAS_SECONDARY_TAGS:
+        working = compound.group(3).strip()
+    else:
+        simple = _ALIAS_PREFIX_RE.match(working)
+        if simple and simple.group(1).lower() in _ALIAS_COUNTRY_PREFIXES:
+            working = simple.group(2).strip()
+
+    folded = "".join(
+        ch for ch in unicodedata.normalize("NFKD", working) if not unicodedata.combining(ch)
+    ).lower()
+    folded = folded.replace("+", " plus ").replace("&", " and ")
+    spaced = []
+    prev_space = True
+    for ch in folded:
+        if ch.isalnum():
+            if spaced and not prev_space and spaced[-1].isdigit() != ch.isdigit():
+                spaced.append(" ")
+            spaced.append(ch)
+            prev_space = False
+        elif not prev_space:
+            spaced.append(" ")
+            prev_space = True
+    tokens = [tok for tok in "".join(spaced).split() if tok not in _ALIAS_NOISE_TOKENS]
+    while len(tokens) >= 3 and tokens[-2] == "v" and tokens[-1].isdigit():
+        tokens = tokens[:-2]
+    while len(tokens) > 1 and tokens[-1] in _ALIAS_TRAILING_COUNTRY_TOKENS:
+        tokens.pop()
+    return " ".join(tokens)
+
+
+def build_channel_aliases(rows: list[dict[str, str]], generated_at: str) -> dict:
+    """Export curated IPTV provider channel aliases mapped to canonical targets."""
+    entries: list[dict] = []
+    seen: set[tuple[str, str, str]] = set()
+    for row in rows:
+        if row.get("review") not in (None, "", "ok"):
+            continue
+        target_xmltv_id = (row.get("target_xmltv_id") or "").strip()
+        if not target_xmltv_id:
+            continue
+        alias = (row.get("name") or "").strip()
+        country = (row.get("target_country") or "").strip().upper()
+        target_name = (row.get("target_name") or "").strip()
+        if not alias:
+            continue
+        dedupe_key = (country, alias.casefold(), target_xmltv_id)
+        if dedupe_key in seen:
+            continue
+        seen.add(dedupe_key)
+
+        canon = canonical_network_id(target_xmltv_id, target_name, country) or canonical_network_id(
+            target_xmltv_id, alias, country
+        )
+        entry: dict[str, object] = {
+            "alias": alias,
+            "normalizedAlias": _normalize_alias_name(alias),
+            "country": country,
+            "targetXmltvId": target_xmltv_id,
+            "targetName": target_name,
+            "isSports": is_sports_mapping_row(row),
+        }
+        if canon:
+            entry["canonicalNetworkId"] = canon
+        entries.append(entry)
+
+    entries.sort(key=lambda item: (str(item["country"]), str(item["targetXmltvId"]), str(item["alias"]).casefold()))
+    return {
+        "generatedAt": generated_at,
+        "version": 1,
+        "entryCount": len(entries),
+        "aliases": entries,
+    }
+
+
+def build_sports_stable_xmltv(tree: ET.ElementTree, rows: list[dict[str, str]]) -> ET.ElementTree:
+    """Filter a UHF XMLTV tree to sports/PPV channels and normalize to stable IDs."""
+    source = tree.getroot()
+    sports_rows = [row for row in rows if is_sports_mapping_row(row)]
+    allowed_ids = {row["custom_xmltv_id"] for row in sports_rows}
+    filtered = ET.Element("tv", dict(source.attrib))
+    for channel in source.findall("channel"):
+        if channel.attrib.get("id") in allowed_ids:
+            filtered.append(copy_element(channel))
+    for programme in source.findall("programme"):
+        if programme.attrib.get("channel") in allowed_ids:
+            filtered.append(copy_element(programme))
+    return build_stable_xmltv(ET.ElementTree(filtered), sports_rows)
+
+
 def write_outputs(tree: ET.ElementTree, rows: list[dict[str, str]], summary: dict) -> None:
     OUT_DIR.mkdir(parents=True, exist_ok=True)
-    tree.write(OUT_XML, encoding="utf-8", xml_declaration=True)
-    with OUT_GZ.open("wb") as raw_file:
+    out_xml = OUT_DIR / "epg.xml"
+    out_gz = OUT_DIR / "epg.xml.gz"
+    out_channels_csv = OUT_DIR / "channels.csv"
+    out_channels_json = OUT_DIR / "channels.json"
+    out_summary_json = OUT_DIR / "summary.json"
+    out_sports_xml = OUT_DIR / "epg-sports.xml"
+    out_sports_gz = OUT_DIR / "epg-sports.xml.gz"
+    out_aliases_json = OUT_DIR / "channel-aliases.json"
+
+    tree.write(out_xml, encoding="utf-8", xml_declaration=True)
+    with out_gz.open("wb") as raw_file:
         with gzip.GzipFile(filename="", mode="wb", fileobj=raw_file, mtime=0) as gzip_file:
             tree.write(gzip_file, encoding="utf-8", xml_declaration=True)
 
     # The channel list is the rebuildable join table: UHF row -> custom XMLTV id -> source guide id.
     included_custom_ids = {
         channel.attrib["id"]
-        for channel in ET.parse(OUT_XML).getroot().findall("channel")
+        for channel in ET.parse(out_xml).getroot().findall("channel")
     }
     included_rows = [row for row in rows if row["custom_xmltv_id"] in included_custom_ids]
-    with OUT_CHANNELS_CSV.open("w", newline="", encoding="utf-8") as outfile:
+    with out_channels_csv.open("w", newline="", encoding="utf-8") as outfile:
         writer = csv.DictWriter(outfile, fieldnames=CHANNEL_FIELDS)
         writer.writeheader()
         writer.writerows([{field: row.get(field, "") for field in CHANNEL_FIELDS} for row in included_rows])
-    OUT_CHANNELS_JSON.write_text(json.dumps(included_rows, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-    OUT_SUMMARY_JSON.write_text(json.dumps(summary, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    out_channels_json.write_text(json.dumps(included_rows, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
     # Stable IDs are independent of UHF's database primary keys, which change
     # after a playlist is imported again. Keep the original feed for old clients.
@@ -276,6 +446,24 @@ def write_outputs(tree: ET.ElementTree, rows: list[dict[str, str]], summary: dic
             stable.write(gzip_file, encoding="utf-8", xml_declaration=True)
     # Older UHF manual selections still refer to this provider URL.
     stable.write(OUT_DIR.parent / "epg.xml", encoding="utf-8", xml_declaration=True)
+
+    sports_stable = build_sports_stable_xmltv(tree, included_rows)
+    sports_stable.write(out_sports_xml, encoding="utf-8", xml_declaration=True)
+    with out_sports_gz.open("wb") as raw_file:
+        with gzip.GzipFile(filename="", mode="wb", fileobj=raw_file, mtime=0) as gzip_file:
+            sports_stable.write(gzip_file, encoding="utf-8", xml_declaration=True)
+
+    aliases_payload = build_channel_aliases(rows, summary.get("generatedAt") or now_utc())
+    out_aliases_json.write_text(json.dumps(aliases_payload, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+
+    sports_root = sports_stable.getroot()
+    summary["sportsOutputXml"] = _display_path(out_sports_xml)
+    summary["sportsOutputGzip"] = _display_path(out_sports_gz)
+    summary["sportsChannels"] = len(sports_root.findall("channel"))
+    summary["sportsProgrammes"] = len(sports_root.findall("programme"))
+    summary["channelAliasesJson"] = _display_path(out_aliases_json)
+    summary["channelAliasCount"] = aliases_payload["entryCount"]
+    out_summary_json.write_text(json.dumps(summary, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
 
 def build_stable_xmltv(tree: ET.ElementTree, rows: list[dict[str, str]]) -> ET.ElementTree:

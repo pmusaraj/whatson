@@ -148,6 +148,7 @@ def main() -> int:
         if not args.countries:
             print("$ python3 scripts/build_mls_apple_xmltv.py")
         print("$ python3 scripts/build_web_data.py")
+        print("$ python3 scripts/build_live_sports.py")
         if not args.skip_editor_picks:
             print("$ python3 scripts/build_editor_picks.py")
         print("$ python3 -m unittest discover -s tests -v")
@@ -163,6 +164,7 @@ def main() -> int:
             print(f"FAILED: build_mls_apple_xmltv.py: {error}; using previous MLS Apple snapshot if present", flush=True)
 
     run(["python3", "scripts/build_web_data.py"])
+    run(["python3", "scripts/build_live_sports.py"])
     if not args.skip_editor_picks:
         run(["python3", "scripts/build_editor_picks.py"])
     run(["python3", "-m", "unittest", "discover", "-s", "tests", "-v"])
