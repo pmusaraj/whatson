@@ -480,8 +480,10 @@ def select_with_opencode_go(candidates, api_key, opener=urllib.request.urlopen, 
                 {"role": "system", "content": "You are a conservative international television editor."},
                 {"role": "user", "content": prompt},
             ],
+            # PICK_LIMIT picks plus a thinking trace must fit; 30 picks run
+            # ~2k tokens for the JSON alone.
             "response_format": {"type": "json_object"},
-            "max_tokens": 4000,
+            "max_tokens": 8000,
         }
         if model not in OPENCODE_GO_NO_TEMPERATURE:
             payload["temperature"] = 0
