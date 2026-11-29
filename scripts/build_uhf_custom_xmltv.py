@@ -423,6 +423,7 @@ def write_outputs(tree: ET.ElementTree, rows: list[dict[str, str]], summary: dic
     # Remove retired legacy per-row XMLTV files so cached CI restores cannot re-ship them.
     (OUT_DIR / "epg.xml").unlink(missing_ok=True)
     (OUT_DIR / "epg.xml.gz").unlink(missing_ok=True)
+    (OUT_DIR.parent / "epg.xml").unlink(missing_ok=True)
 
     # The channel list is the rebuildable join table: UHF row -> custom XMLTV id -> source guide id.
     included_custom_ids = {
@@ -443,8 +444,6 @@ def write_outputs(tree: ET.ElementTree, rows: list[dict[str, str]], summary: dic
     with out_stable_gz.open("wb") as raw_file:
         with gzip.GzipFile(filename="", mode="wb", fileobj=raw_file, mtime=0) as gzip_file:
             stable.write(gzip_file, encoding="utf-8", xml_declaration=True)
-    # Older UHF manual selections still refer to this provider URL.
-    stable.write(OUT_DIR.parent / "epg.xml", encoding="utf-8", xml_declaration=True)
 
     sports_stable = build_sports_stable_xmltv(tree, included_rows)
     sports_stable.write(out_sports_xml, encoding="utf-8", xml_declaration=True)

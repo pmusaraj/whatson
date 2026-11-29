@@ -122,11 +122,13 @@ class StableXmltvTest(unittest.TestCase):
             out_dir.mkdir(parents=True)
             (out_dir / "epg.xml").write_text("<tv/>", encoding="utf-8")
             (out_dir / "epg.xml.gz").write_bytes(b"stale")
+            (out_dir.parent / "epg.xml").write_text("<tv/>", encoding="utf-8")
             with patch.object(exporter, "OUT_DIR", out_dir):
                 summary = {"generatedAt": "2026-09-15T12:00:00Z"}
                 write_outputs(ET.ElementTree(root), rows, summary)
             self.assertFalse((out_dir / "epg.xml").exists())
             self.assertFalse((out_dir / "epg.xml.gz").exists())
+            self.assertFalse((out_dir.parent / "epg.xml").exists())
             self.assertTrue((out_dir / "epg-stable.xml").exists())
             self.assertTrue((out_dir / "epg-stable.xml.gz").exists())
             self.assertTrue((out_dir / "epg-sports.xml").exists())

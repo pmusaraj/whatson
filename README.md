@@ -95,7 +95,7 @@ The project also publishes a custom XMLTV-style guide export for approved UHF/Xt
 
 The export includes display-name aliases copied from the UHF playlist row and the matched source guide channel. UHF source snapshots and exports are generated during each Cloudflare build and are not committed.
 
-The `epg-stable.xml` (and `epg-sports.xml`) exports use source IDs such as `CA:TSN1.ca` and `ES:La1.es`, group duplicate playlist variants into one schedule, and keep their display-name aliases. The same stable feed is also mirrored at `/data/epg.xml` for older saved provider references.
+The `epg-stable.xml` (and `epg-sports.xml`) exports use source IDs such as `CA:TSN1.ca` and `ES:La1.es`, group duplicate playlist variants into one schedule, and keep their display-name aliases.
 
 Orange Spain is fetched by `scripts/grab_orange_epg.py`: each of the three daily eight-hour segments contains all channels, so it downloads each segment once rather than repeatedly fetching it for every channel. Downloads retry transient failures and publish the snapshot only after all segments succeed. Canadian grab timeouts scale with the selected channel count.
 
