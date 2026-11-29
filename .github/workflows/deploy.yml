@@ -49,7 +49,7 @@ jobs:
             --data-dir web/data \
             --dump-candidates /tmp/candidates.json
           for file in summary.json channels.json preview.json validation.json \
-              epg.xml epg-stable.xml epg.xml.gz epg-stable.xml.gz; do
+              epg-stable.xml epg-stable.xml.gz; do
             curl -sf --retry 3 --max-time 300 \
               "https://heywhatson.tv/data/uhf/${file}" -o "web/data/uhf/${file}"
           done
@@ -65,10 +65,9 @@ jobs:
             https://heywhatson.tv/data/live-sports.json -o web/data/live-sports.json || rm -f web/data/live-sports.json
           ls -la web/data web/data/uhf
 
-      - name: Render picks and series pages
+      - name: Render picks page
         run: |
           python3 scripts/build_editor_picks_html.py
-          python3 scripts/build_series_report.py --render-only
 
       - name: Validate deployable site
         run: |
@@ -89,7 +88,7 @@ jobs:
           print(f"countries={len(countries)} totalChannels={total}")
           assert total > 100, f"suspiciously few channels: {total}"
 
-          for name in ("editors-picks.json", "series.json"):
+          for name in ("editors-picks.json",):
               json.loads((web_data / name).read_text())
               print(f"{name} ok")
 

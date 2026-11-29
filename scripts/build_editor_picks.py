@@ -30,10 +30,22 @@ CANDIDATES_PER_COUNTRY = 10
 LOOKAHEAD_HOURS = 48
 SIMULCAST_WINDOW = timedelta(minutes=90)
 EXCLUDED = re.compile(
-    r"\b(replay|reprise|replica|repeticion|highlights?|resumen|magazine|news|noticias|"
-    r"classic|archive|studio|preview|postgame|pregame|interview|tekrar)\b",
+    r"\b(replay|reprise|replica|repeticion|rediffusion|highlights?|hlts|resumen|magazine|news|noticias|"
+    r"classic|archive|studio|preview|postgame|pregame|interview|tekrar|greatest(?:\s+games)?|retro|reload)\b",
     re.I,
 )
+TITLE_EXCLUDED = re.compile(
+    r"(?:\b(?:debrief|avant[- ]match|apres[- ]course|la grille|le podium|a venir|termine|pas de diffusion|"
+    r"chaine evenementielle|le plus grand des spectacles|format\s+(?:ufc|boxe|one)|"
+    r"soccer saturday|match of (?:the|ze) day|match day review|canal football club|canal rugby club|"
+    r"nba extra|nfl extra|salon vip|snl nfl|le club|gameday morning|sunday supplement|"
+    r"pre[- ]?match|reaction|catch[- ]?up|match centre|breakdown|notebook|on the fly|"
+    r"the franchise|fin des programmes|entre deux courses|avant-course|tnt sports original|"
+    r"fractionne|interieur sport)\b|^\s*(?:a venir|termine)\s*:|"
+    r"^\s*(?:the match|(?:\.\.\s*)?programmes coming soon)\s*$|:\s*the match\s*$)",
+    re.I,
+)
+HISTORICAL_YEAR_RE = re.compile(r"(?:(?<!\w)'(?:[5-9]\d|[01]\d)\b|\b(?:19[5-9]\d|20(?:0\d|1\d|2[0-4]))\b)")
 GENERIC = re.compile(r"^(live[: -]*)?(la ?liga|premier league|nba|mlb baseball|sports?|football|soccer)$", re.I)
 LIVE = re.compile(r"(?:^live\b|\blive (?:from|vom)\b|\b(?:en direct|en directo|en vivo|ao vivo|em direto|directo|direto|diretta|canlı|canli)\b)", re.I)
 US_OPEN = re.compile(r"\bu\.?s\.? open\b|amerika açık", re.I)
@@ -43,8 +55,9 @@ DOCUMENTARY_CATEGORY = re.compile(r"documentary|documentaire|documental|dokument
 SERIES_CATEGORY = re.compile(r"series|série|serie|drama", re.I)
 FIRST_EPISODE = re.compile(r"\bS0?1E0?1\b|^0\.0(?:\.|$)", re.I)
 SPORT_CATEGORIES = {
-    "sport", "sports", "football", "soccer", "hockey", "basketball", "baseball",
-    "tennis", "golf", "rugby", "cricket", "cycling", "boxing", "mma", "motorsports",
+    "sport", "sports", "football", "soccer", "american football", "hockey", "ice hockey", "basketball", "baseball",
+    "tennis", "golf", "rugby", "cricket", "cycling", "boxing", "mma", "motorsport", "motorsports",
+    "darts", "snooker", "handball", "winter sports", "horse racing", "watersports",
 }
 
 
@@ -82,8 +95,12 @@ def repetition_key(program):
 
 def is_current_original(program, now, aired_earlier=False):
     title = str(program.get("title") or "").strip()
-    text = " ".join([title, str(program.get("subtitle") or ""), str(program.get("description") or "")])
-    if not title or EXCLUDED.search(text):
+    subtitle = str(program.get("subtitle") or "")
+    title_and_sub_plain = plain_text(f"{title} {subtitle}")
+    text = " ".join([title, subtitle, str(program.get("description") or "")])
+    if not title or program.get("isReplay") is True:
+        return False
+    if EXCLUDED.search(text) or TITLE_EXCLUDED.search(title_and_sub_plain) or HISTORICAL_YEAR_RE.search(f"{title} {subtitle}"):
         return False
     try:
         start = parse_time(program["startAt"])
@@ -134,7 +151,9 @@ def is_candidate(program, now, aired_earlier=False):
     if not is_sport and explicitly_new:
         return True
     is_us_open = is_us_open_program(program)
-    is_live = any(LIVE.search(str(program.get(key) or "")) for key in ("title", "subtitle", "description"))
+    is_live = program.get("isLive") is True or any(
+        LIVE.search(str(program.get(key) or "")) for key in ("title", "subtitle", "description")
+    )
     return bool((is_sport and (is_live or {"mls", "apple tv"} <= categories)) or is_us_open)
 
 

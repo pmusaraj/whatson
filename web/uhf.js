@@ -143,6 +143,13 @@ function filteredChannels() {
   });
 }
 
+function formatChannelIdLabel(channel) {
+  if (channel.targetXmltvId && channel.targetXmltvId !== channel.id) {
+    return `${channel.id} · ${channel.targetXmltvId}`;
+  }
+  return channel.id || channel.targetXmltvId || 'no target';
+}
+
 function renderList() {
   const channels = filteredChannels();
   if (!channels.length) {
@@ -164,7 +171,7 @@ function renderList() {
     return `
       <a class="channel-row ${channel.id === state.selectedId ? 'active' : ''}" href="uhf-channel.html?id=${encodeURIComponent(channel.id)}" data-id="${escapeHtml(channel.id)}">
         <span class="channel-row-title">${escapeHtml(channel.name || channel.id)}</span>
-        <span class="channel-row-meta">${escapeHtml(channel.id)} · ${escapeHtml(channel.targetXmltvId || 'no target')} · ${escapeHtml(channel.targetCountry || '—')}</span>
+        <span class="channel-row-meta">${escapeHtml(formatChannelIdLabel(channel))} · ${escapeHtml(channel.targetCountry || '—')}</span>
         <span class="channel-row-program">${escapeHtml(current)}</span>
         <span class="badges">${badges}</span>
       </a>
@@ -175,7 +182,7 @@ function renderList() {
 
 function keyValueRows(channel) {
   const rows = [
-    ['Custom XMLTV id', channel.id],
+    ['XMLTV id', channel.id],
     ['Target XMLTV id', channel.targetXmltvId],
     ['Target name', channel.targetName],
     ['Country', channel.targetCountry],
@@ -227,7 +234,7 @@ function renderDetail() {
       ${channel.logoUrl ? `<img class="detail-logo" src="${escapeHtml(channel.logoUrl)}" alt="" loading="lazy" />` : '<div class="detail-logo" aria-hidden="true"></div>'}
       <div>
         <h2>${escapeHtml(channel.name || channel.id)}</h2>
-        <div class="channel-row-meta">${escapeHtml(channel.id)} · ${escapeHtml(channel.targetXmltvId || 'no target')}</div>
+        <div class="channel-row-meta">${escapeHtml(formatChannelIdLabel(channel))}</div>
       </div>
     </div>
     <section class="detail-meta">

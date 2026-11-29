@@ -202,6 +202,35 @@ class UhfXmltvValidatorTest(unittest.TestCase):
         self.assertTrue(any(f["code"] == "mapping.channel_missing_from_xml" for f in report["findings"]))
         self.assertTrue(any(f["code"] == "mapping.xml_channel_missing_from_channels_json" for f in report["findings"]))
 
+    def test_validate_stable_xmltv_matches_target_xmltv_id(self):
+        report, _preview = self.validate_fixture(
+            """<?xml version="1.0" encoding="UTF-8"?>
+<tv date="2026-06-13T12:00:00Z">
+  <channel id="CA:TSN1.ca"><display-name>Canada- TSN 1</display-name><display-name>TSN1 HD</display-name></channel>
+  <programme start="20260613120000 +0000" stop="20260613130000 +0000" channel="CA:TSN1.ca"><title>Live CFL</title></programme>
+</tv>
+""",
+            channels=[
+                {
+                    "custom_xmltv_id": "uhf:1",
+                    "name": "Canada- TSN 1",
+                    "target_xmltv_id": "CA:TSN1.ca",
+                    "target_name": "TSN1",
+                    "target_country": "CA",
+                },
+                {
+                    "custom_xmltv_id": "uhf:2",
+                    "name": "CA: TSN 1 HD",
+                    "target_xmltv_id": "CA:TSN1.ca",
+                    "target_name": "TSN1",
+                    "target_country": "CA",
+                },
+            ],
+        )
+        self.assertEqual(report["counts"]["errors"], 0)
+        self.assertEqual(report["counts"]["warnings"], 0)
+        self.assertEqual(report["channels"][0]["name"], "TSN1")
+
 
 if __name__ == "__main__":
     unittest.main()

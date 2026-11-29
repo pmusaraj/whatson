@@ -16,6 +16,28 @@ class FeedSelectionTest(unittest.TestCase):
                       for feed in ['LondonHD', 'WalesHD']]
         self.assertEqual(choose_mapping('UK', candidates), candidates[0])
 
+    def test_uk_prefers_live_hd_sky_and_fr_prefers_canalplus_only_for_sports(self):
+        tnt_candidates = [
+            dict(channel='TNTSports1.uk', site='sky.com', site_id='3661', feed='SD', site_name='TNT Sports 1'),
+            dict(channel='TNTSports1.uk', site='sky.com', site_id='3625', feed='HD', site_name='TNT Sports 1', _supplemental=True),
+            dict(channel='TNTSports1.uk', site='virgintvgo.virginmedia.com', site_id='1744', feed='HD', site_name='TNT Sports 1 HD'),
+        ]
+        self.assertEqual(choose_mapping('UK', tnt_candidates)['site'], 'sky.com')
+        self.assertEqual(choose_mapping('UK', tnt_candidates)['site_id'], '3625')
+
+        fr_sport = [
+            dict(channel='CanalPlusFoot.fr', site='tv.sfr.fr', site_id='3501'),
+            dict(channel='CanalPlusFoot.fr', site='canalplus.com', site_id='19'),
+        ]
+        self.assertEqual(choose_mapping('FR', fr_sport)['site'], 'canalplus.com')
+
+        fr_general = [
+            dict(channel='TF1.fr', site='canalplus.com', site_id='312'),
+            dict(channel='TF1.fr', site='tv.sfr.fr', site_id='192'),
+        ]
+        self.assertEqual(choose_mapping('FR', fr_general)['site'], 'tv.sfr.fr')
+        self.assertIsNone(choose_mapping('FR', [dict(channel='GolfChannel.fr', site='tv-programme.telecablesat.fr')]))
+
     def test_distinct_channels_do_not_receive_parent_or_foreign_schedules(self):
         targets, raw, _ = load_targets()
         cases = [('USA', 'Disney JNR', 'US:DisneyJunior.us'),

@@ -50,7 +50,7 @@ jobs:
             --data-dir web/data \
             --dump-candidates /tmp/candidates.json
           for file in summary.json channels.json preview.json validation.json \
-              epg.xml epg-stable.xml epg.xml.gz epg-stable.xml.gz; do
+              epg-stable.xml epg-stable.xml.gz; do
             curl -sf --retry 3 --max-time 300 \
               "https://heywhatson.tv/data/uhf/${file}" -o "web/data/uhf/${file}"
           done
@@ -71,10 +71,9 @@ jobs:
             --data-dir web/data \
             --output web/data/live-sports.json
 
-      - name: Render picks and series pages
+      - name: Render picks page
         run: |
           python3 scripts/build_editor_picks_html.py
-          python3 scripts/build_series_report.py --render-only
 
       - name: Validate picks
         run: |

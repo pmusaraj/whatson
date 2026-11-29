@@ -175,6 +175,80 @@ class BuildLiveSportsTest(unittest.TestCase):
         self.assertEqual(soccer["channels"][1]["canonicalNetworkId"], "sky_sports_main_event_uk")
         self.assertTrue(ppv["isPPV"])
 
+    def test_uk_fr_team_aliases_merge_and_false_positives_stay_excluded(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            data_dir = Path(tmp)
+            self._write_payload(
+                data_dir,
+                "premium-UK.json",
+                "UK",
+                [
+                    {
+                        "id": "SkySportsMainEvent.uk",
+                        "name": "Sky Sports Main Event",
+                        "canonicalNetworkId": "sky_sports_main_event_uk",
+                        "programs": [
+                            {
+                                "title": "Live: SNF",
+                                "subtitle": "Newcastle v Arsenal 21.11",
+                                "categories": [],
+                                "startAt": "2026-09-18T17:30:00Z",
+                                "endAt": "2026-09-18T19:30:00Z",
+                            },
+                            {
+                                "title": "PL Greatest Games",
+                                "subtitle": "West Ham v Man Utd 2011",
+                                "categories": ["Sports"],
+                                "startAt": "2026-09-18T20:00:00Z",
+                                "endAt": "2026-09-18T21:00:00Z",
+                            },
+                        ],
+                    }
+                ],
+            )
+            self._write_payload(
+                data_dir,
+                "premium-FR.json",
+                "FR",
+                [
+                    {
+                        "id": "CanalPlusFoot.fr",
+                        "name": "CANAL+FOOT",
+                        "canonicalNetworkId": "canal_plus_foot_fr",
+                        "programs": [
+                            {
+                                "title": "Newcastle United / Arsenal",
+                                "subtitle": "Premier League - 12e journée",
+                                "sportType": "Football",
+                                "competition": "Premier League",
+                                "isLive": True,
+                                "startAt": "2026-09-18T17:30:00Z",
+                                "endAt": "2026-09-18T19:30:00Z",
+                            }
+                        ],
+                    },
+                    {
+                        "id": "CanalPlusBoxOffice.fr",
+                        "name": "CANAL+ BOX OFFICE",
+                        "programs": [
+                            {
+                                "title": "Classe moyenne",
+                                "categories": ["Film"],
+                                "startAt": "2026-09-18T18:00:00Z",
+                                "endAt": "2026-09-18T20:00:00Z",
+                            }
+                        ],
+                    },
+                ],
+            )
+
+            payload = build_live_sports.build_live_sports_payload(data_dir, now=self.now)
+
+        self.assertEqual(payload["eventCount"], 1)
+        event = payload["picks"][0]
+        self.assertEqual(event["matchupKey"], "arsenal|newcastle united")
+        self.assertEqual({ch["country"] for ch in event["channels"]}, {"FR", "UK"})
+
 
 if __name__ == "__main__":
     unittest.main()

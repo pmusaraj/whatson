@@ -220,6 +220,131 @@ class BuildWebDataTest(unittest.TestCase):
         self.assertEqual(programs[0]["sportType"], "Football")
         self.assertEqual(programs[0]["competition"], "MLS")
 
+    def test_canalplus_and_sfr_fusion_classification_and_aliases(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            canalplus = root / "canalplus.xml"
+            sfr = root / "sfr.xml"
+            canalplus.write_text(
+                """<?xml version="1.0" encoding="UTF-8"?>
+<tv>
+  <channel id="CanalPlusFoot.fr"><display-name>CANAL+ FOOT</display-name></channel>
+  <channel id="CanalPlusBoxOffice.fr"><display-name>CANAL+ BOX OFFICE</display-name></channel>
+  <programme start="20260502080000 +0000" stop="20260502100000 +0000" channel="CanalPlusFoot.fr">
+    <title>Nottingham Forest / Chelsea</title>
+    <sub-title>Premier League - 12e journée</sub-title>
+    <category>Sports</category>
+  </programme>
+  <programme start="20260502140000 +0000" stop="20260502160000 +0000" channel="CanalPlusFoot.fr">
+    <title>Arsenal / Manchester City</title>
+    <sub-title>Premier League - 12e journée</sub-title>
+    <category>Sports</category>
+  </programme>
+  <programme start="20260502160000 +0000" stop="20260502170000 +0000" channel="CanalPlusFoot.fr">
+    <title>Match of ze Day</title>
+    <sub-title>Emission du 2 mai 2026</sub-title>
+    <category>Magazine sportif</category>
+  </programme>
+  <programme start="20260502140000 +0000" stop="20260502160000 +0000" channel="CanalPlusBoxOffice.fr">
+    <title>Classe moyenne</title>
+    <category>Film</category>
+  </programme>
+</tv>
+""",
+                encoding="utf-8",
+            )
+            sfr.write_text(
+                """<?xml version="1.0" encoding="UTF-8"?>
+<tv>
+  <channel id="CanalPlusFoot.fr"><display-name>CANAL+ FOOT</display-name></channel>
+  <programme start="20260502080000 +0000" stop="20260502100000 +0000" channel="CanalPlusFoot.fr">
+    <title>Football : Premier League</title>
+    <desc>Diffusion Premier League</desc>
+    <category>Football</category>
+    <previously-shown/>
+  </programme>
+  <programme start="20260502140000 +0000" stop="20260502160000 +0000" channel="CanalPlusFoot.fr">
+    <title>Football : Premier League</title>
+    <desc>Arsenal reçoit Manchester City.</desc>
+    <category>Football</category>
+    <live/>
+  </programme>
+  <programme start="20260502160000 +0000" stop="20260502170000 +0000" channel="CanalPlusFoot.fr">
+    <title>Match of ze Day</title>
+    <category>Magazine sportif</category>
+    <live/>
+  </programme>
+</tv>
+""",
+                encoding="utf-8",
+            )
+
+            payload = build_web_data.build_country_payload(
+                "FR",
+                [
+                    build_web_data.LocalGuide(canalplus, "Canal+ France", "premium-canalplus-fr"),
+                    build_web_data.LocalGuide(sfr, "SFR guide", "premium-sfr"),
+                ],
+                root,
+                datetime(2026, 5, 2, 11, 0, tzinfo=timezone.utc),
+                premium_sports_only=True,
+            )
+
+        self.assertEqual([ch["id"] for ch in payload["channels"]], ["CanalPlusFoot.fr"])
+        self.assertFalse(build_web_data.is_premium_sports_channel("CanalPlusBoxOffice.fr", "CANAL+ BOX OFFICE", set()))
+        self.assertFalse(build_web_data.infer_is_ppv("CanalPlusBoxOffice.fr", "CANAL+ BOX OFFICE", "Classe moyenne", None, None, ["Film"]))
+
+        replay_prog, live_prog, studio_prog = payload["channels"][0]["programs"]
+        self.assertEqual(replay_prog["title"], "Nottingham Forest / Chelsea")
+        self.assertTrue(replay_prog["isReplay"])
+        self.assertFalse(replay_prog["isLive"])
+        self.assertEqual(live_prog["title"], "Arsenal / Manchester City")
+        self.assertEqual(live_prog["description"], "Arsenal reçoit Manchester City.")
+        self.assertEqual(live_prog["sportType"], "Football")
+        self.assertEqual(live_prog["competition"], "Premier League")
+        self.assertEqual(live_prog["matchupKey"], "arsenal|manchester city")
+        self.assertTrue(live_prog["isLive"])
+        self.assertFalse(live_prog["isReplay"])
+        self.assertNotIn("_xmlLive", live_prog)
+        self.assertTrue(studio_prog["isReplay"])
+        self.assertFalse(studio_prog["isLive"])
+
+    def test_uk_fr_sports_inference_replay_guards_and_team_aliases(self):
+        self.assertEqual(build_web_data.infer_sport_type("Moto GP : Grand Prix du Portugal", None, []), "Motorsport")
+        self.assertEqual(build_web_data.infer_sport_type("Judo : Grand Prix de Zagreb", None, []), "Combat sports")
+        self.assertEqual(build_web_data.infer_sport_type("Live NFL Falcons @ Vikings", None, []), "American Football")
+        self.assertEqual(build_web_data.infer_competition("Live NFL Falcons @ Vikings", None, []), "NFL")
+        self.assertEqual(build_web_data.infer_competition("Live: SNF", "Newcastle v Arsenal 21.11", []), "Premier League")
+        self.assertEqual(
+            build_web_data.extract_matchup_key("Live PL: Arsenal v Manchester City"),
+            build_web_data.extract_matchup_key("Arsenal / Manchester City"),
+        )
+        self.assertEqual(build_web_data.extract_matchup_key("Live: SNF", "Newcastle v Arsenal 21.11"), "arsenal|newcastle united")
+        self.assertEqual(build_web_data.extract_matchup_key("Hambourg / Bayern Munich"), "bayern munich|hamburger sv")
+        self.assertEqual(build_web_data.extract_matchup_key("Live NFL Falcons @ Vikings"), "atlanta falcons|minnesota vikings")
+        self.assertEqual(build_web_data.extract_matchup_key("Live ILT20: Desert Vipers v Giants"), "desert vipers|giants")
+        self.assertEqual(
+            build_web_data.infer_competition("Memphis / Dayton", "NCAA - Saison régulière Championnat menant à la NBA", ["Basketball"]),
+            "NCAA",
+        )
+        self.assertEqual(
+            build_web_data.infer_sport_type("Racing 92 / Pau", "Top 14 - 10e journée", ["Sports"]),
+            "Rugby",
+        )
+
+        for title, subtitle in [
+            ("PL: Man United v Brentford Hlts", None),
+            ("PL Greatest Games", "West Ham v Man Utd 2011"),
+            ("EFL Cup Retro", "Chelsea v Tottenham Hotspur: 2015 Final"),
+            ("TNT Sports Reload", "Episode 46"),
+            ("Canal Football Club", "Emission du 29 nov. 2026"),
+            ("The Match", "Big Sunday"),
+            ("Everton v Liverpool: The Match", "Premier League"),
+            ("..programmes coming soon", None),
+        ]:
+            with self.subTest(title=title):
+                self.assertTrue(build_web_data.infer_is_replay(title, subtitle, None, ["Sports"], False))
+
 
 if __name__ == "__main__":
     unittest.main()

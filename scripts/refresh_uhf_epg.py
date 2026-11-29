@@ -33,12 +33,23 @@ def guide_output_for_channels_file(channels_file: Path) -> Path:
     return NORMALIZED_DIR / f"guide-{stem.removeprefix('custom-')}.xml"
 
 
+def is_python_grabber(channels_file: Path) -> bool:
+    return channels_file.name.endswith(
+        (
+            "-orangetv.orange.es.channels.xml",
+            "-tv.sfr.fr.channels.xml",
+            "-movistarplus.es.channels.xml",
+            "-virgintvgo.virginmedia.com.channels.xml",
+            "-sky.com.channels.xml",
+            "-canalplus.com.channels.xml",
+        )
+    )
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--countries", nargs="+", help="Refresh only these country codes, e.g. CA ES")
     args = parser.parse_args(argv)
-    if not EPG_DIR.exists():
-        raise SystemExit(f"Missing iptv-org EPG checkout: {EPG_DIR}")
     NORMALIZED_DIR.mkdir(parents=True, exist_ok=True)
 
     run(["python3", "scripts/build_uhf_grab_lists.py"])
@@ -53,6 +64,8 @@ def main(argv: list[str] | None = None) -> int:
         channels_files = [path for path in channels_files if path.name.split("-")[2] in countries]
     if not channels_files:
         raise SystemExit(f"No custom-uhf channel XML files found under {SOURCES_DIR}")
+    if any(not is_python_grabber(path) for path in channels_files) and not EPG_DIR.exists():
+        raise SystemExit(f"Missing iptv-org EPG checkout: {EPG_DIR}")
 
     start_date = (datetime.now(timezone.utc) - timedelta(days=START_DATE_OFFSET_DAYS)).date().isoformat()
     env = os.environ.copy()
@@ -111,6 +124,20 @@ def main(argv: list[str] | None = None) -> int:
         elif channels_file.name.endswith("-virgintvgo.virginmedia.com.channels.xml"):
             command = [
                 "python3", "scripts/grab_virgin_epg.py",
+                "--channels", str(channels_file), "--output", str(output_file),
+                "--start-date", start_date, "--days", str(DAYS_TO_GRAB),
+            ]
+            timeout = 300
+        elif channels_file.name.endswith("-sky.com.channels.xml"):
+            command = [
+                "python3", "scripts/grab_sky_uk_epg.py",
+                "--channels", str(channels_file), "--output", str(output_file),
+                "--start-date", start_date, "--days", str(DAYS_TO_GRAB),
+            ]
+            timeout = 180
+        elif channels_file.name.endswith("-canalplus.com.channels.xml"):
+            command = [
+                "python3", "scripts/grab_canalplus_epg.py",
                 "--channels", str(channels_file), "--output", str(output_file),
                 "--start-date", start_date, "--days", str(DAYS_TO_GRAB),
             ]

@@ -69,7 +69,7 @@ function mergeData(validation, preview) {
 
 function keyValueRows(channel) {
   const rows = [
-    ['Custom XMLTV id', channel.id],
+    ['XMLTV id', channel.id],
     ['Target XMLTV id', channel.targetXmltvId],
     ['Target name', channel.targetName],
     ['Country', channel.targetCountry],
@@ -132,6 +132,10 @@ function renderChannel(channel, validation) {
     `<span class="badge">${channel.programmeCount || channel.programs.length} programmes</span>`,
   ].join('');
 
+  const idLabel = channel.targetXmltvId && channel.targetXmltvId !== channel.id
+    ? `${channel.id} · ${channel.targetXmltvId}`
+    : (channel.id || channel.targetXmltvId || 'no target');
+
   els.title.textContent = channel.name || channel.id;
   els.status.textContent = `Generated ${relativeAge(validation.generatedAt)} · ${channel.id}`;
   document.title = `${channel.name || channel.id} -- UHF channel detail`;
@@ -140,7 +144,7 @@ function renderChannel(channel, validation) {
       ${channel.logoUrl ? `<img class="detail-logo" src="${escapeHtml(channel.logoUrl)}" alt="" loading="lazy" />` : '<div class="detail-logo" aria-hidden="true"></div>'}
       <div>
         <h2>${escapeHtml(channel.name || channel.id)}</h2>
-        <div class="channel-row-meta">${escapeHtml(channel.id)} · ${escapeHtml(channel.targetXmltvId || 'no target')}</div>
+        <div class="channel-row-meta">${escapeHtml(idLabel)}</div>
         <div class="badges">${statusBadges}</div>
       </div>
     </div>

@@ -8,11 +8,69 @@ from concurrent.futures import ThreadPoolExecutor
 from datetime import date, datetime, timedelta, timezone
 import json
 from pathlib import Path
+import re
 import time
+import unicodedata
 from urllib.request import Request, urlopen
 from xml.etree import ElementTree as ET
 
 ENDPOINT = "https://static-cdn.tv.sfr.net/data/epg/gen8"
+
+LIVE_EVENT_SPORTS_GENRES = {
+    "sport",
+    "sports",
+    "football",
+    "football americain",
+    "basket-ball",
+    "basketball",
+    "rugby",
+    "tennis",
+    "tennis de table",
+    "golf",
+    "handball",
+    "boxe",
+    "arts martiaux",
+    "sports de combat",
+    "hockey sur glace",
+    "hockey",
+    "cyclisme",
+    "formule 1",
+    "moto gp",
+    "motocyclisme",
+    "automobilisme",
+    "ski",
+    "biathlon",
+    "athletisme",
+    "volley-ball",
+    "natation",
+    "voile",
+    "equitation",
+}
+
+SYNOPSIS_MATCHUP_RE = re.compile(
+    r"(?<!fusion )\b(?:opposant|entre)\s+([^.,;()]{2,55}?)\s+(?:et|[àa])\s+([^.,;()]{2,55})(?:[.,;()]|$)",
+    re.I,
+)
+
+
+def _fold_genre(value: str | None) -> str:
+    if not value:
+        return ""
+    stripped = "".join(ch for ch in unicodedata.normalize("NFKD", value) if not unicodedata.combining(ch))
+    return " ".join(stripped.lower().split())
+
+
+def extract_synopsis_matchup(synopsis: str | None, genre: str | None) -> str | None:
+    if not synopsis or _fold_genre(genre) not in LIVE_EVENT_SPORTS_GENRES:
+        return None
+    match = SYNOPSIS_MATCHUP_RE.search(synopsis)
+    if not match:
+        return None
+    team_a = match.group(1).strip()
+    team_b = match.group(2).strip()
+    if team_a.lower().startswith(("la coupe ", "de la coupe ")) or team_b.lower().startswith(("la coupe ", "de la coupe ")):
+        return None
+    return f"{team_a} / {team_b}"
 
 
 def fetch_segment(url: str) -> dict:
@@ -54,11 +112,17 @@ def build_guide(channels: ET.Element, segments: list[dict]) -> ET.ElementTree:
                 if stop <= start or not item.get("title"):
                     continue
                 programme = ET.Element("programme", {"channel": channel_id, "start": start, "stop": stop})
-                for tag, key in [("title", "title"), ("sub-title", "subTitle"), ("desc", "longSynopsis")]:
-                    if item.get(key):
-                        ET.SubElement(programme, tag, {"lang": "fr"}).text = item[key]
+                subtitle = item.get("subTitle") or extract_synopsis_matchup(item.get("longSynopsis"), item.get("genre"))
+                for tag, value in [("title", item.get("title")), ("sub-title", subtitle), ("desc", item.get("longSynopsis"))]:
+                    if value:
+                        ET.SubElement(programme, tag, {"lang": "fr"}).text = value
                 if item.get("genre"):
                     ET.SubElement(programme, "category", {"lang": "fr"}).text = item["genre"]
+                is_live = item.get("isLive")
+                if is_live is True:
+                    ET.SubElement(programme, "live")
+                elif is_live is False and _fold_genre(item.get("genre")) in LIVE_EVENT_SPORTS_GENRES:
+                    ET.SubElement(programme, "previously-shown")
                 programmes[(channel_id, start, stop)] = programme
     for key in sorted(programmes):
         tv.append(programmes[key])
@@ -79,7 +143,7 @@ def main() -> int:
         parser.error("--days must be positive")
     urls = [f"{ENDPOINT}/guide_web_{args.start_date + timedelta(days=day):%Y%m%d}.json"
             for day in range(args.days)]
-    with ThreadPoolExecutor(max_workers=3) as pool:
+    with ThreadPoolExecutor(max_workers=4) as pool:
         segments = list(pool.map(fetch_segment, urls))
     tree = build_guide(ET.parse(args.channels).getroot(), segments)
     args.output.parent.mkdir(parents=True, exist_ok=True)

@@ -36,8 +36,8 @@ ROOT = Path(__file__).resolve().parents[1]
 MAPPING_CSV = ROOT / "data" / "uhf-channel-mapping.csv"
 NORMALIZED_DIR = ROOT / "data" / "normalized"
 OUT_DIR = ROOT / "web" / "data" / "uhf"
-OUT_XML = OUT_DIR / "epg.xml"
-OUT_GZ = OUT_DIR / "epg.xml.gz"
+OUT_STABLE_XML = OUT_DIR / "epg-stable.xml"
+OUT_STABLE_GZ = OUT_DIR / "epg-stable.xml.gz"
 OUT_SPORTS_XML = OUT_DIR / "epg-sports.xml"
 OUT_SPORTS_GZ = OUT_DIR / "epg-sports.xml.gz"
 OUT_ALIASES_JSON = OUT_DIR / "channel-aliases.json"
@@ -270,8 +270,8 @@ def build_xmltv(rows: list[dict[str, str]]) -> tuple[ET.ElementTree, dict]:
         "generatedAt": generated_at,
         "mappingCsv": str(MAPPING_CSV.relative_to(ROOT)),
         "sourceXmlFiles": source_files,
-        "outputXml": str(OUT_XML.relative_to(ROOT)),
-        "outputGzip": str(OUT_GZ.relative_to(ROOT)),
+        "outputXml": _display_path(OUT_STABLE_XML),
+        "outputGzip": _display_path(OUT_STABLE_GZ),
         "okMappingRows": len(rows),
         "includedChannels": len(included_rows),
         "programmes": programme_count,
@@ -411,8 +411,8 @@ def build_sports_stable_xmltv(tree: ET.ElementTree, rows: list[dict[str, str]]) 
 
 def write_outputs(tree: ET.ElementTree, rows: list[dict[str, str]], summary: dict) -> None:
     OUT_DIR.mkdir(parents=True, exist_ok=True)
-    out_xml = OUT_DIR / "epg.xml"
-    out_gz = OUT_DIR / "epg.xml.gz"
+    out_stable_xml = OUT_DIR / "epg-stable.xml"
+    out_stable_gz = OUT_DIR / "epg-stable.xml.gz"
     out_channels_csv = OUT_DIR / "channels.csv"
     out_channels_json = OUT_DIR / "channels.json"
     out_summary_json = OUT_DIR / "summary.json"
@@ -420,15 +420,14 @@ def write_outputs(tree: ET.ElementTree, rows: list[dict[str, str]], summary: dic
     out_sports_gz = OUT_DIR / "epg-sports.xml.gz"
     out_aliases_json = OUT_DIR / "channel-aliases.json"
 
-    tree.write(out_xml, encoding="utf-8", xml_declaration=True)
-    with out_gz.open("wb") as raw_file:
-        with gzip.GzipFile(filename="", mode="wb", fileobj=raw_file, mtime=0) as gzip_file:
-            tree.write(gzip_file, encoding="utf-8", xml_declaration=True)
+    # Remove retired legacy per-row XMLTV files so cached CI restores cannot re-ship them.
+    (OUT_DIR / "epg.xml").unlink(missing_ok=True)
+    (OUT_DIR / "epg.xml.gz").unlink(missing_ok=True)
 
     # The channel list is the rebuildable join table: UHF row -> custom XMLTV id -> source guide id.
     included_custom_ids = {
         channel.attrib["id"]
-        for channel in ET.parse(out_xml).getroot().findall("channel")
+        for channel in tree.getroot().findall("channel")
     }
     included_rows = [row for row in rows if row["custom_xmltv_id"] in included_custom_ids]
     with out_channels_csv.open("w", newline="", encoding="utf-8") as outfile:
@@ -438,10 +437,10 @@ def write_outputs(tree: ET.ElementTree, rows: list[dict[str, str]], summary: dic
     out_channels_json.write_text(json.dumps(included_rows, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
     # Stable IDs are independent of UHF's database primary keys, which change
-    # after a playlist is imported again. Keep the original feed for old clients.
+    # after a playlist is imported again.
     stable = build_stable_xmltv(tree, included_rows)
-    stable.write(OUT_DIR / "epg-stable.xml", encoding="utf-8", xml_declaration=True)
-    with (OUT_DIR / "epg-stable.xml.gz").open("wb") as raw_file:
+    stable.write(out_stable_xml, encoding="utf-8", xml_declaration=True)
+    with out_stable_gz.open("wb") as raw_file:
         with gzip.GzipFile(filename="", mode="wb", fileobj=raw_file, mtime=0) as gzip_file:
             stable.write(gzip_file, encoding="utf-8", xml_declaration=True)
     # Older UHF manual selections still refer to this provider URL.
@@ -456,7 +455,12 @@ def write_outputs(tree: ET.ElementTree, rows: list[dict[str, str]], summary: dic
     aliases_payload = build_channel_aliases(rows, summary.get("generatedAt") or now_utc())
     out_aliases_json.write_text(json.dumps(aliases_payload, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
+    stable_root = stable.getroot()
     sports_root = sports_stable.getroot()
+    summary["outputXml"] = _display_path(out_stable_xml)
+    summary["outputGzip"] = _display_path(out_stable_gz)
+    summary["stableChannels"] = len(stable_root.findall("channel"))
+    summary["stableProgrammes"] = len(stable_root.findall("programme"))
     summary["sportsOutputXml"] = _display_path(out_sports_xml)
     summary["sportsOutputGzip"] = _display_path(out_sports_gz)
     summary["sportsChannels"] = len(sports_root.findall("channel"))

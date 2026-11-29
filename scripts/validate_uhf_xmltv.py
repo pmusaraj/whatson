@@ -16,8 +16,8 @@ from pathlib import Path
 from xml.etree import ElementTree as ET
 
 ROOT = Path(__file__).resolve().parents[1]
-DEFAULT_XML = ROOT / "web" / "data" / "uhf" / "epg.xml"
-DEFAULT_GZIP = ROOT / "web" / "data" / "uhf" / "epg.xml.gz"
+DEFAULT_XML = ROOT / "web" / "data" / "uhf" / "epg-stable.xml"
+DEFAULT_GZIP = ROOT / "web" / "data" / "uhf" / "epg-stable.xml.gz"
 DEFAULT_CHANNELS = ROOT / "web" / "data" / "uhf" / "channels.json"
 DEFAULT_SUMMARY = ROOT / "web" / "data" / "uhf" / "summary.json"
 DEFAULT_VALIDATION = ROOT / "web" / "data" / "uhf" / "validation.json"
@@ -45,7 +45,7 @@ PLACEHOLDER_TITLES = {
     "aucun evenement",
     "no hay eventos",
 }
-CHANNEL_ID_RE = re.compile(r"^uhf:\d+$")
+CHANNEL_ID_RE = re.compile(r"^(?:uhf:\d+|[A-Z]{2}:.+)$")
 OVERLAP_WARNING_RATIO = 0.5
 MAX_PREVIEW_DESCRIPTION_CHARS = 220
 
@@ -134,7 +134,11 @@ def channel_display_names(channel: ET.Element) -> list[str]:
 
 
 def channel_name(channel_id: str, channel_by_id: dict[str, ET.Element], channels_meta: dict[str, dict]) -> str:
-    meta_name = channels_meta.get(channel_id, {}).get("name")
+    meta = channels_meta.get(channel_id, {})
+    if channel_id == meta.get("target_xmltv_id"):
+        meta_name = meta.get("target_name") or meta.get("name")
+    else:
+        meta_name = meta.get("name") or meta.get("target_name")
     if meta_name:
         return meta_name
     channel = channel_by_id.get(channel_id)
@@ -175,12 +179,18 @@ def programme_to_preview(parsed: ParsedProgramme) -> dict:
     }
 
 
-def load_channels_meta(channels_json: list[dict]) -> dict[str, dict]:
+def load_channels_meta(channels_json: list[dict], xml_ids: set[str] | None = None) -> dict[str, dict]:
+    use_custom_ids = bool(xml_ids) and all(cid.startswith("uhf:") for cid in xml_ids)
+    if not xml_ids:
+        use_custom_ids = any(row.get("custom_xmltv_id") and not row.get("target_xmltv_id") for row in channels_json)
     metadata = {}
     for row in channels_json:
-        channel_id = row.get("custom_xmltv_id") or row.get("id")
+        if use_custom_ids:
+            channel_id = row.get("custom_xmltv_id") or row.get("id")
+        else:
+            channel_id = row.get("target_xmltv_id") or row.get("id") or row.get("custom_xmltv_id")
         if channel_id:
-            metadata[channel_id] = row
+            metadata.setdefault(channel_id, row)
     return metadata
 
 
@@ -489,8 +499,6 @@ def validate(
     gzip_root = parse_gzip_root(gzip_path)
     channels_json = load_json(channels_path, [])
     summary_json = load_json(summary_path, {})
-    channels_meta = load_channels_meta(channels_json if isinstance(channels_json, list) else [])
-
     channels = root.findall("channel")
     programmes = root.findall("programme")
     channel_by_id: dict[str, ET.Element] = {}
@@ -509,8 +517,13 @@ def validate(
         if channel_id_counts[channel_id] > 1:
             findings.append(finding("error", "channel.duplicate_id", "Channel id is duplicated", channelId=channel_id))
         if not CHANNEL_ID_RE.match(channel_id):
-            findings.append(finding("warning", "channel.non_uhf_id", "Channel id does not use expected uhf:<number> format", channelId=channel_id))
+            findings.append(finding("warning", "channel.non_uhf_id", "Channel id does not use expected <CC>:<id> or uhf:<number> format", channelId=channel_id))
         channel_by_id.setdefault(channel_id, channel)
+
+    channels_meta = load_channels_meta(
+        channels_json if isinstance(channels_json, list) else [],
+        xml_ids=set(channel_by_id),
+    )
 
     if gzip_root is not None:
         gzip_channel_count = len(gzip_root.findall("channel"))

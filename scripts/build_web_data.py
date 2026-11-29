@@ -44,11 +44,12 @@ PROGRAM_WINDOW_HOURS = PROGRAM_WINDOW_START_OFFSET_HOURS + PROGRAM_LOOKAHEAD_HOU
 PREMIUM_SPORTS_TERMS = re.compile(
     r"(canal\+|canal plus|canal\+ live|canal plus live|bein|bein (?:sports )?max|"
     r"dazn|dazn ppv|rmc sport|eurosport|multisports|infosport|"
+    r"ligue 1\+|ligue 1 plus|lequipe|l[' ]?equipe|equidia|sport en france|"
     r"movistar|laliga|liga de campeones|champions|vamos|deportes|golf|"
     r"tsn|sportsnet|rds|tva sports|cbs sports|espn|espn\+|espn plus|fox sports|fs1|fs2|"
     r"nbc sports|nfl network|mlb network|nba tv|tennis channel|mls season pass|apple tv mls|"
     r"sky sports|sky sports\+|sky sports plus|sky sports box office|tnt sports|tnt sports box office|"
-    r"premier sports|eleven sports|viaplay|fubo|supersport|super sport|fanatiz|"
+    r"premier sports|racing tv|\bmutv\b|\blfctv\b|eleven sports|viaplay|fubo|supersport|super sport|fanatiz|"
     r"paramount\+|peacock|stan sport|optus sport|"
     r"box office|\bppv\b|\bufc\b|fight pass|\bwwe\b|"
     r"sky sport|rai sport|sportitalia|sport tv|"
@@ -59,18 +60,52 @@ PREMIUM_SPORTS_TERMS = re.compile(
 
 PREMIUM_SPORTS_ID_TERMS = re.compile(
     r"(CanalPlus|CanalPlusLive|beIN|beINMax|beINSportsMax|DAZN|RMCSport|Eurosport|MultiSports|InfosportPlus|"
+    r"Ligue1Plus|LEquipe|Equidia|SportenFrance|"
     r"Movistar|LaLiga|LigadeCampeones|Vamos|Deportes|Golf|TSN|Sportsnet|RDS|TVASports|CBSSports|"
     r"ESPN|ESPNPlus|FoxSports|NBCSports|NFLNetwork|MLBNetwork|NBATV|TennisChannel|MLSSeasonPass|AppleTVMLS|"
     r"SkySports|SkySportsPlus|TNTSports|BoxOffice|PPV|UFC|FightPass|ElevenSports|Viaplay|Fubo|SuperSport|"
-    r"PremierSports|SkySport|RaiSport|Sportitalia|SportTV|SSport|TRTSpor|Sportdigital|BenficaTV|SportingTV|"
+    r"PremierSports|PremierSportsRugby|RacingTV|MUTV|LFCTV|SkySport|RaiSport|Sportitalia|SportTV|SSport|TRTSpor|Sportdigital|BenficaTV|SportingTV|"
     r"TUDN|ClaroSports|SporTV|PremiereClubes|Combate|BandSports)",
     re.I,
 )
 
+_NON_SPORTS_CHANNEL_RE = re.compile(
+    r"(?:canal\s*(?:\+|plus)?\s*(?:box\s*office|docs|kids|grand\s*[eé]cran|cin[eé]mas?|series|s[eé]ries|family)|"
+    r"canalplus(?:boxoffice|docs|kids|grandecran|cinemas?|series|family))",
+    re.I,
+)
+
 REPLAY_OR_SHOULDER_RE = re.compile(
-    r"\b(replay|reprise|replica|repetici[oó]n|highlights?|resumen|magazine|news|noticias|"
+    r"\b(replay|reprise|replica|repetici[oó]n|rediffusion|highlights?|hlts|resumen|magazine|news|noticias|"
     r"classic|archive|studio|preview|postgame|pregame|interview|tekrar|compact|rewind|"
+    r"greatest(?:\s+games)?|retro|reload|best of|"
     r"pel[ií]cula|documentary|documentaire|documental|onboards|the big interview|films presents|voyages)\b",
+    re.I,
+)
+
+_TITLE_REPLAY_OR_SHOULDER_RE = re.compile(
+    r"(?:\b(?:d[eé]brief|avant[- ]match|apr[eè]s[- ]course|la grille|le podium|a venir|[àa] venir|termin[eé]|"
+    r"pas de diffusion|cha[îi]ne [eé]v[eé]nementielle|le plus grand des spectacles|"
+    r"format\s+(?:ufc|boxe|one)|soccer saturday|match of (?:the|ze) day|match day review|"
+    r"canal football club|canal rugby club|nba extra|nfl extra|salon vip|snl nfl|"
+    r"le club|gameday morning|sunday supplement|pre[- ]?match|reaction|catch[- ]?up|"
+    r"match centre|breakdown|notebook|on the fly|the franchise|fin des programmes|"
+    r"entre deux courses|avant-course|tnt sports original|fractionn[eé]|int[eé]rieur sport)\b|"
+    r"^\s*(?:a venir|à venir|terminé|termine)\s*:|"
+    r"^\s*(?:the match|(?:\.\.\s*)?programmes coming soon)\s*$|:\s*the match\s*$)",
+    re.I,
+)
+
+HISTORICAL_YEAR_RE = re.compile(r"(?:(?<!\w)'(?:[5-9]\d|[01]\d)\b|\b(?:19[5-9]\d|20(?:0\d|1\d|2[0-4]))\b)")
+
+GENERIC_SPORTS_TITLE_RE = re.compile(
+    r"^(?:live[: -]*)?(?:"
+    r"(?:football|basket-?ball|football am[eé]ricain|rugby|tennis|hockey|handball|boxe|mma)\s*:\s*"
+    r"(?:premier league|bundesliga(?: 2)?|ligue 1(?: mcdonald'?s)?|ligue 2|la ?liga|serie a|"
+    r"champions league|efl championship|s[uü]per lig|nfl|nba|nhl|ncaa|top 14|arkema premi[eè]re ligue)|"
+    r"la ?liga|premier league|serie a|ligue 1|bundesliga|nba|nhl|nfl|mlb(?: baseball)?|"
+    r"sports?|football|soccer|tennis|golf|rugby"
+    r")$",
     re.I,
 )
 
@@ -92,11 +127,16 @@ DOCUMENTARY_OR_SERIES_CATEGORY_RE = re.compile(
 )
 
 WRAPPER_PREFIX_RE = re.compile(
-    r"^(?:live|en direct|en directo|en vivo|ao vivo|em direto|directo|direto|diretta|canl[ıi]|"
-    r"premier league|la\s*liga(?:\s*ea sports)?|serie a|ligue 1|bundesliga|champions league|"
-    r"europa league|conference league|mls|nba|nhl|nfl|mlb|ufc|tennis|golf|rugby|boxing|f1|formula 1)"
+    r"^(?:"
+    r"live\s+(?:pl|efl|spfl|nfl|nba|nhl|laliga|top\s*14|snf|mnf|fnf|super\s*sunday|scottish\s*premiership|bundesliga|serie a|ligue 1)\s*(?:[:\-–—|]+\s*|\s+)|"
+    r"live\s+[a-z0-9+.-]{2,12}\s*:\s*|"
+    r"(?:(?:1st|2nd|3rd|4th|5th)\s+(?:test|t20|odi)(?:,\s*day\s*\d+)?|ufc\s+fight\s+night|scottish\s+premiership\s+football)\s*[:\-–—|]+\s*|"
+    r"(?:live|en direct|en directo|en vivo|ao vivo|em direto|directo|direto|diretta|canl[ıi]|"
+    r"premier league|pl|efl|spfl|snf|mnf|fnf|la\s*liga(?:\s*ea sports)?|serie a|ligue 1|bundesliga|champions league|"
+    r"europa league|conference league|mls|nba|nhl|nfl|mlb|ufc|tennis|golf|rugby|top\s*14|boxing|f1|formula 1)"
     r"(?:\s+\d{2,4}(?:\s*[/-]\s*\d{2,4})?)?"
-    r"\s*[:\-–—|]+\s*",
+    r"\s*[:\-–—|]+\s*"
+    r")",
     re.I,
 )
 
@@ -109,9 +149,78 @@ WRAPPER_SUFFIX_RE = re.compile(
 
 MATCHUP_SEP_RE = re.compile(r"\s+(?:vs\.?|v\.?|x|@|/|\bat\b)\s+", re.I)
 
+TRAILING_DATE_OR_YEAR_RE = re.compile(
+    r"\s*(?:\(\s*\d{1,2}[./-]\d{1,2}(?:[./-]\d{2,4})?\s*\)|\b\d{1,2}\.\d{1,2}(?:\.\d{2,4})?\b|\b(?:19|20)\d{2}\b)\s*$"
+)
+
+_TEAM_ALIASES = {
+    "man utd": "manchester united",
+    "man united": "manchester united",
+    "man city": "manchester city",
+    "spurs": "tottenham hotspur",
+    "tottenham": "tottenham hotspur",
+    "nott m forest": "nottingham forest",
+    "nottm forest": "nottingham forest",
+    "n forest": "nottingham forest",
+    "brighton and hove albion": "brighton",
+    "brighton hove albion": "brighton",
+    "newcastle": "newcastle united",
+    "wolves": "wolverhampton wanderers",
+    "west ham": "west ham united",
+    "leeds": "leeds united",
+    "ipswich": "ipswich town",
+    "cardiff": "cardiff city",
+    "swansea": "swansea city",
+    "hearts": "heart of midlothian",
+    "paris sg": "paris saint germain",
+    "psg": "paris saint germain",
+    "marseille": "olympique de marseille",
+    "om": "olympique de marseille",
+    "lyon": "olympique lyonnais",
+    "ol": "olympique lyonnais",
+    "losc": "lille",
+    "lille osc": "lille",
+    "aj auxerre": "auxerre",
+    "toulouse fc": "toulouse",
+    "stade rennais fc": "rennes",
+    "stade rennais": "rennes",
+    "as monaco": "monaco",
+    "hambourg": "hamburger sv",
+    "hsv": "hamburger sv",
+    "fribourg": "freiburg",
+    "sc freiburg": "freiburg",
+    "eintracht francfort": "eintracht frankfurt",
+    "rb leipzig": "leipzig",
+    "werder breme": "werder bremen",
+    "monchengladbach": "borussia monchengladbach",
+    "fc bayern munchen": "bayern munich",
+    "bayern munchen": "bayern munich",
+    "atletico de madrid": "atletico madrid",
+    "fc barcelona": "barcelona",
+    "sevilla fc": "sevilla",
+    "valencia cf": "valencia",
+    "ca osasuna": "osasuna",
+    "asm clermont": "clermont",
+    "clermont auvergne": "clermont",
+}
+
+_US_PRO_NICKNAME_ALIASES = {
+    "falcons": "atlanta falcons",
+    "vikings": "minnesota vikings",
+    "seahawks": "seattle seahawks",
+    "49ers": "san francisco 49ers",
+    "magic": "orlando magic",
+    "wizards": "washington wizards",
+    "giants": "new york giants",
+    "colts": "indianapolis colts",
+    "patriots": "new england patriots",
+    "chargers": "los angeles chargers",
+}
+
 SPORT_KEYWORDS = {
-    "sport", "sports", "deportes", "football", "soccer", "hockey", "basketball",
-    "baseball", "tennis", "golf", "rugby", "cricket", "cycling", "boxing", "mma", "motorsports",
+    "sport", "sports", "deportes", "football", "soccer", "american football", "hockey", "ice hockey",
+    "basketball", "baseball", "tennis", "golf", "rugby", "cricket", "cycling", "boxing", "mma",
+    "motorsport", "motorsports", "darts", "snooker", "handball", "winter sports", "horse racing", "watersports",
 }
 
 _STATIC_CANONICAL_NETWORK_RULES: tuple[tuple[str, str, str], ...] = (
@@ -144,6 +253,7 @@ _STATIC_CANONICAL_NETWORK_RULES: tuple[tuple[str, str, str], ...] = (
     ("US", "peacock_us", r"^peacock$"),
     # UK
     ("UK", "sky_sports_box_office_uk", r"sky\s*sports?\s*box\s*office"),
+    ("UK", "tnt_sports_box_office_2_uk", r"(?:tnt|bt)\s*sports?\s*box\s*office\s*2\b"),
     ("UK", "tnt_sports_box_office_uk", r"(?:tnt|bt)\s*sports?\s*box\s*office"),
     ("UK", "sky_sports_main_event_uk", r"sky\s*(?:sports?|sp)\s*main\s*event"),
     ("UK", "sky_sports_premier_league_uk", r"sky\s*(?:sports?|sp)\s*(?:premier\s*league|pl)"),
@@ -155,16 +265,25 @@ _STATIC_CANONICAL_NETWORK_RULES: tuple[tuple[str, str, str], ...] = (
     ("UK", "sky_sports_golf_uk", r"sky\s*(?:sports?|sp)\s*golf"),
     ("UK", "sky_sports_nfl_uk", r"sky\s*(?:sports?|sp)\s*nfl"),
     ("UK", "sky_sports_tennis_uk", r"sky\s*(?:sports?|sp)\s*tennis"),
+    ("UK", "sky_sports_mix_uk", r"sky\s*(?:sports?|sp)\s*mix\b"),
+    ("UK", "sky_sports_racing_uk", r"sky\s*(?:sports?|sp)\s*racing\b"),
     ("UK", "sky_sports_news_uk", r"sky\s*(?:sports?|sp)\s*news"),
     ("UK", "sky_sports_plus_uk", r"sky\s*(?:sports?|sp)\s*(?:\+|plus)"),
+    ("UK", "tnt_sports_ultimate_uk", r"(?:tnt|bt)\s*sports?\s*ultimate\b"),
     ("UK", "tnt_sports_1_uk", r"(?:tnt|bt)\s*sports?\s*1\b"),
     ("UK", "tnt_sports_2_uk", r"(?:tnt|bt)\s*sports?\s*2\b"),
     ("UK", "tnt_sports_3_uk", r"(?:tnt|bt)\s*sports?\s*3\b"),
     ("UK", "tnt_sports_4_uk", r"(?:tnt|bt)\s*sports?\s*4\b"),
+    ("UK", "premier_sports_rugby_uk", r"premier\s*sports?\s*rugby\b"),
     ("UK", "premier_sports_2_uk", r"premier\s*sports?\s*2\b"),
     ("UK", "premier_sports_1_uk", r"premier\s*sports?(?:\s*1)?\b"),
+    ("UK", "racing_tv_uk", r"\bracing\s*tv\b"),
+    ("UK", "mutv_uk", r"\bmutv\b"),
+    ("UK", "lfctv_uk", r"\blfctv\b|liverpool\s*fc\s*tv"),
     ("UK", "bbc_one_uk", r"^bbc\s*(?:1|one)$"),
     ("UK", "bbc_two_uk", r"^bbc\s*(?:2|two)$"),
+    ("UK", "bbc_three_uk", r"^bbc\s*(?:3|three)$"),
+    ("UK", "channel_4_uk", r"^channel\s*4$"),
     ("UK", "itv_4_uk", r"^itv\s*4$"),
     ("UK", "itv_1_uk", r"^itv(?:\s*1)?$"),
     # CA
@@ -192,6 +311,15 @@ _STATIC_CANONICAL_NETWORK_RULES: tuple[tuple[str, str, str], ...] = (
     ("FR", "canal_plus_sport_360_fr", r"canal\s*(?:\+|plus)?\s*sport\s*360"),
     ("FR", "canal_plus_sport_fr", r"canal\s*(?:\+|plus)?\s*sport\b"),
     ("FR", "canal_plus_foot_fr", r"canal\s*(?:\+|plus)?\s*foot\b"),
+    ("FR", "canal_plus_live_19_fr", r"canal\s*(?:\+|plus)?\s*live\s*19\b"),
+    ("FR", "canal_plus_live_18_fr", r"canal\s*(?:\+|plus)?\s*live\s*18\b"),
+    ("FR", "canal_plus_live_17_fr", r"canal\s*(?:\+|plus)?\s*live\s*17\b"),
+    ("FR", "canal_plus_live_16_fr", r"canal\s*(?:\+|plus)?\s*live\s*16\b"),
+    ("FR", "canal_plus_live_15_fr", r"canal\s*(?:\+|plus)?\s*live\s*15\b"),
+    ("FR", "canal_plus_live_14_fr", r"canal\s*(?:\+|plus)?\s*live\s*14\b"),
+    ("FR", "canal_plus_live_13_fr", r"canal\s*(?:\+|plus)?\s*live\s*13\b"),
+    ("FR", "canal_plus_live_12_fr", r"canal\s*(?:\+|plus)?\s*live\s*12\b"),
+    ("FR", "canal_plus_live_11_fr", r"canal\s*(?:\+|plus)?\s*live\s*11\b"),
     ("FR", "canal_plus_live_10_fr", r"canal\s*(?:\+|plus)?\s*live\s*10\b"),
     ("FR", "canal_plus_live_9_fr", r"canal\s*(?:\+|plus)?\s*live\s*9\b"),
     ("FR", "canal_plus_live_8_fr", r"canal\s*(?:\+|plus)?\s*live\s*8\b"),
@@ -203,6 +331,20 @@ _STATIC_CANONICAL_NETWORK_RULES: tuple[tuple[str, str, str], ...] = (
     ("FR", "canal_plus_live_2_fr", r"canal\s*(?:\+|plus)?\s*live\s*2\b"),
     ("FR", "canal_plus_live_1_fr", r"canal\s*(?:\+|plus)?\s*live\s*1\b"),
     ("FR", "canal_plus_fr", r"^canal\s*(?:\+|plus)?$"),
+    ("FR", "ligue_1_plus_10_fr", r"ligue\s*1\s*(?:\+|plus)\s*10\b"),
+    ("FR", "ligue_1_plus_9_fr", r"ligue\s*1\s*(?:\+|plus)\s*9\b"),
+    ("FR", "ligue_1_plus_8_fr", r"ligue\s*1\s*(?:\+|plus)\s*8\b"),
+    ("FR", "ligue_1_plus_7_fr", r"ligue\s*1\s*(?:\+|plus)\s*7\b"),
+    ("FR", "ligue_1_plus_6_fr", r"ligue\s*1\s*(?:\+|plus)\s*6\b"),
+    ("FR", "ligue_1_plus_5_fr", r"ligue\s*1\s*(?:\+|plus)\s*5\b"),
+    ("FR", "ligue_1_plus_4_fr", r"ligue\s*1\s*(?:\+|plus)\s*4\b"),
+    ("FR", "ligue_1_plus_3_fr", r"ligue\s*1\s*(?:\+|plus)\s*3\b"),
+    ("FR", "ligue_1_plus_2_fr", r"ligue\s*1\s*(?:\+|plus)\s*2\b"),
+    ("FR", "ligue_1_plus_1_fr", r"ligue\s*1\s*(?:\+|plus)(?:\s*1)?\b"),
+    ("FR", "golf_plus_fr", r"golf\s*(?:\+|plus)\b"),
+    ("FR", "infosport_plus_fr", r"infosport\s*(?:\+|plus)?\b"),
+    ("FR", "sport_en_france_fr", r"sport\s*en\s*france\b"),
+    ("FR", "equidia_fr", r"\bequidia\b"),
     ("FR", "bein_sports_max_10_fr", r"bein\s*sports?\s*max\s*10\b"),
     ("FR", "bein_sports_max_9_fr", r"bein\s*sports?\s*max\s*9\b"),
     ("FR", "bein_sports_max_8_fr", r"bein\s*sports?\s*max\s*8\b"),
@@ -222,6 +364,7 @@ _STATIC_CANONICAL_NETWORK_RULES: tuple[tuple[str, str, str], ...] = (
     ("FR", "tf1_fr", r"^tf\s*1$"),
     ("FR", "france_2_fr", r"^france\s*2$"),
     ("FR", "france_3_fr", r"^france\s*3$"),
+    ("FR", "france_4_fr", r"^france\s*4$"),
     ("FR", "m6_fr", r"^m\s*6$"),
     # ES
     ("ES", "movistar_laliga_3_es", r"(?:movistar|m(?:\+| plus)?)\s*laliga\s*3\b|laliga(?:\s*tv)?\s*3\s+por\s+movistar"),
@@ -303,8 +446,8 @@ GUIDES = {
         LocalGuide(NORMALIZED_DIR / "guide-US-tvguide.com.xml", "TV Guide US guide", "tvguide-us"),
     ],
     "UK": [
-        LocalGuide(NORMALIZED_DIR / "guide-UK-mytelly.co.uk.xml", "MyTelly UK guide", "mytelly-uk"),
         LocalGuide(NORMALIZED_DIR / "guide-UK-sky.com.xml", "Sky UK guide", "sky-uk"),
+        LocalGuide(NORMALIZED_DIR / "guide-UK-virgintvgo.virginmedia.com.xml", "Virgin TV Go UK guide", "virgin-uk"),
     ],
     "IT": [
         LocalGuide(NORMALIZED_DIR / "guide-IT-guidatv.sky.it.xml", "Sky Italia guide", "sky-it"),
@@ -332,6 +475,7 @@ GUIDES = {
 
 PREMIUM_SPORTS_GUIDES = {
     "FR": [
+        LocalGuide(NORMALIZED_DIR / "guide-premium-FR-canalplus.com.xml", "Canal+ France sports guide", "premium-canalplus-fr"),
         LocalGuide(NORMALIZED_DIR / "guide-premium-FR-tv.sfr.fr.xml", "SFR guide", "premium-sfr"),
     ],
     "ES": [
@@ -348,9 +492,8 @@ PREMIUM_SPORTS_GUIDES = {
         LocalGuide(NORMALIZED_DIR / "guide-premium-US-mls-apple.xml", "MLS Apple TV guide", "premium-mls-apple"),
     ],
     "UK": [
-        LocalGuide(NORMALIZED_DIR / "guide-premium-UK-virgintvgo.virginmedia.com.xml", "Virgin TV Go UK sports guide", "premium-virgin-uk"),
         LocalGuide(NORMALIZED_DIR / "guide-premium-UK-sky.com.xml", "Sky UK sports guide", "premium-sky-uk"),
-        LocalGuide(NORMALIZED_DIR / "guide-premium-UK-mytelly.co.uk.xml", "MyTelly UK sports guide", "premium-mytelly-uk"),
+        LocalGuide(NORMALIZED_DIR / "guide-premium-UK-virgintvgo.virginmedia.com.xml", "Virgin TV Go UK sports guide", "premium-virgin-uk"),
     ],
     "IT": [
         LocalGuide(NORMALIZED_DIR / "guide-premium-IT-guidatv.sky.it.xml", "Sky Italia sports guide", "premium-sky-it"),
@@ -456,63 +599,127 @@ def first_image_url(programme: ET.Element) -> str | None:
     return None
 
 
-def infer_sport_type(title: str, description: str | None, categories: list[str]) -> str | None:
+def infer_sport_type(
+    title: str,
+    description: str | None,
+    categories: list[str],
+    channel_id: str = "",
+    channel_name: str = "",
+) -> str | None:
     haystack = " ".join([title, description or "", *categories]).lower()
     sport_terms = [
-        ("Winter sports", r"figure skating|alpine ski|skiing|biathlon|snowboard|bobsled"),
-        ("Football", r"football|fútbol|soccer|\bmls\b|premier league|laliga|liga de campeones|champions league|ligue 1"),
-        ("Formula 1", r"formule 1|formula 1|\bf1\b|grand prix(?! of figure skating)|auto racing|automobilisme"),
+        ("Winter sports", r"figure skating|alpine ski|ski alpin|ski de fond|saut [àa] ski|ski jumping|nordic combined|cross[- ]country ski|skiing|biathlon|snowboard|bobsled|bobsleigh|\bluge\b|skeleton"),
+        ("Motorsport", r"motogp|moto2|moto3|moto gp|superbike|motocyclisme|motorsport|nascar|indycar|\bwrc\b|\bwec\b|supercars|british gt"),
+        ("Combat sports", r"\bjudo\b|boxe|boxing|arts martiaux|sports de combat|\bmma\b|\bufc\b|\bppv\b|fight night|main card|\bwwe\b|kickboxing|muay thai|cage warriors|\bksw\b"),
+        ("Watersports", r"\bvoile\b|\bsail\s*gp\b|sports nautiques|watersports"),
+        ("Formula 1", r"formule 1|formula 1|\bf1\b|auto racing|automobilisme"),
+        ("American Football", r"football am[eé]ricain|\bnfl\b|super bowl|ncaa.*football|\bredzone\b"),
+        ("Football", r"\bfootball\b|f[uú]tbol|\bsoccer\b|\bmls\b|premier league|\blive\s+pl\b|^pl\s*:|super sunday|\bsnf\b|\bmnf\b|\bfnf\b|laliga|liga de campeones|champions league|europa league|conference league|ligue 1|ligue 2|bundesliga|serie a|\befl\b|\bspfl\b|scottish premiership|arkema premi[eè]re ligue|s[uü]per lig|eredivisie|fa cup|carabao cup|coupe de france|\bchampionship\s*-\s*\d+e\s*journ[eé]e"),
         ("Hockey", r"hockey|\bnhl\b"),
-        ("Tennis", r"tennis|open de madrid|madrid open|roland-garros|wimbledon|atp|wta"),
+        ("Tennis", r"tennis|open de madrid|madrid open|roland[- ]garros|wimbledon|coupe davis|davis cup|\batp\b|\bwta\b"),
         ("Baseball", r"baseball|\bmlb\b"),
-        ("Basketball", r"basket-ball|basketball|\bnba\b"),
-        ("Golf", r"\bgolf\b"),
-        ("Rugby", r"rugby"),
-        ("Cricket", r"\bcricket\b|\bt20\b|\bipl\b|\bashes\b"),
-        ("Combat sports", r"boxe|boxing|arts martiaux|sports de combat|mma|ufc|\bppv\b|fight night|main card|\bwwe\b|kickboxing|muay thai"),
-        ("Motorsport", r"motocyclisme|motorsport|nascar|indycar|motogp|superbike|\bwrc\b|\bwec\b"),
+        ("Basketball", r"basket-?ball|\bnba\b|betclic [eé]lite|euroleague"),
+        ("Golf", r"\bgolf\b|pga tour|lpga|dp world tour|ryder cup"),
+        ("Rugby", r"rugby|top\s*14|pro\s*d2|six nations|f[eé]d[eé]rale 1|united rugby|champions cup"),
+        ("Cricket", r"\bcricket\b|\bt20\b|\bipl\b|\bashes\b|test cricket|big bash|wbbl"),
+        ("Cycling", r"cycl(?:ing|isme|o-?cross)|tour de france|vuelta|\bgiro\b"),
+        ("Darts", r"\bdarts?\b"),
+        ("Snooker", r"\bsnooker\b"),
+        ("Handball", r"\bhandball\b|starligue"),
+        ("Horse Racing", r"horse racing|racing tv|equidia|australian racing|stateside live|japan cup"),
         ("Curling", r"curling"),
-        ("Watersports", r"sports nautiques|watersports"),
     ]
     for label, pattern in sport_terms:
         if re.search(pattern, haystack, re.I):
             return label
+
+    channel_ctx = f"{channel_id} {channel_name}"
+    channel_sports = [
+        ("Football", r"skysportspremierleague|skysportsfootball|sky\s*sports\s*(?:premier\s*league|football)|canalplusfoot|canal\s*\+\s*foot|ligue1plus|ligue\s*1\s*\+|\bmutv\b|\blfctv\b"),
+        ("Cricket", r"skysportscricket|sky\s*sports\s*cricket"),
+        ("Golf", r"skysportsgolf|sky\s*sports\s*golf|golfplus|golf\+|journaldugolf|golf\s*channel"),
+        ("Formula 1", r"skysportsf1|sky\s*sports\s*f1"),
+        ("American Football", r"skysportsnfl|sky\s*sports\s*nfl"),
+        ("Tennis", r"skysportstennis|sky\s*sports\s*tennis"),
+        ("Horse Racing", r"skysportsracing|sky\s*sports\s*racing|racingtv|racing\s*tv|equidia"),
+        ("Rugby", r"premiersportsrugby|premier\s*sports\s*rugby"),
+        ("Motorsport", r"automoto"),
+    ]
+    for label, pattern in channel_sports:
+        if re.search(pattern, channel_ctx, re.I):
+            return label
+
     if any(category.lower() in {"sports", "deportes", "magazine sportif", "programme sportif"} for category in categories):
         return "Sports"
     return None
 
 
-def infer_competition(title: str, description: str | None, categories: list[str]) -> str | None:
+def infer_competition(
+    title: str,
+    description: str | None,
+    categories: list[str],
+    channel_id: str = "",
+    channel_name: str = "",
+) -> str | None:
     haystack = " ".join([title, description or "", *categories]).lower()
     competition_terms = [
         ("Champions League", r"champions league|liga de campeones"),
         ("LaLiga Hypermotion", r"laliga hypermotion"),
         ("LaLiga", r"laliga ea sports|\blaliga\b"),
-        ("Premier League", r"premier league"),
+        ("Premier League", r"(?<!caribbean )premier league|\blive\s+pl\b|^pl\s*:|\bsnf\b|\bmnf\b|\bfnf\b|super sunday"),
         ("MLS", r"\bmls\b|major league soccer|mls season pass"),
         ("Leagues Cup", r"leagues cup"),
         ("Formula 1", r"formule 1|formula 1|\bf1\b"),
         ("NHL", r"\bnhl\b"),
         ("MLB", r"\bmlb\b"),
+        ("NCAA", r"\bncaa\b"),
         ("NBA", r"\bnba\b"),
         ("Madrid Open", r"mutua madrid open|madrid open"),
         ("Serie A", r"\bserie a\b"),
         ("Ligue 1", r"\bligue 1\b"),
+        ("Ligue 2", r"\bligue 2\b"),
         ("Bundesliga", r"\bbundesliga\b"),
+        ("EFL Championship", r"\befl\s+championship\b|\blive\s+efl\b|\bchampionship\s*-\s*\d+e\s*journ[eé]e"),
+        ("Scottish Premiership", r"\bspfl\b|scottish premiership"),
+        ("Top 14", r"\btop\s*14\b"),
+        ("FA Cup", r"\bfa cup\b"),
+        ("EFL Cup", r"\befl cup\b|carabao cup"),
+        ("Coupe de France", r"coupe de france"),
         ("Europa League", r"europa league"),
         ("Conference League", r"conference league"),
         ("UFC", r"\bufc\b"),
         ("NFL", r"\bnfl\b"),
         ("Six Nations", r"six nations|tournoi des six nations"),
-        ("MotoGP", r"\bmotogp\b"),
+        ("MotoGP", r"\bmotogp\b|moto\s*gp"),
         ("NASCAR", r"\bnascar\b"),
+        ("Supercars", r"\bsupercars\b"),
+        ("SailGP", r"\bsail\s*gp\b"),
+        ("Davis Cup", r"davis cup|coupe davis"),
         ("Wimbledon", r"\bwimbledon\b"),
         ("Roland-Garros", r"roland[- ]garros"),
         ("US Open", r"\bu\.?s\.? open\b"),
         ("Australian Open", r"\baustralian open\b"),
+        ("UK Championship", r"\buk championship\b"),
     ]
+    # Check title + categories before description so incidental mentions like
+    # "futurs joueurs de la NBA" on NCAA broadcasts do not override NCAA.
+    primary = " ".join([title, *categories]).lower()
+    for label, pattern in competition_terms:
+        if re.search(pattern, primary, re.I):
+            return label
     for label, pattern in competition_terms:
         if re.search(pattern, haystack, re.I):
+            return label
+
+    channel_ctx = f"{channel_id} {channel_name}"
+    channel_comps = [
+        ("Premier League", r"skysportspremierleague|sky\s*sports\s*premier\s*league"),
+        ("Ligue 1", r"ligue1plus|ligue\s*1\s*\+"),
+        ("NFL", r"skysportsnfl|sky\s*sports\s*nfl"),
+        ("Formula 1", r"skysportsf1|sky\s*sports\s*f1"),
+    ]
+    for label, pattern in channel_comps:
+        if re.search(pattern, channel_ctx, re.I):
             return label
     return None
 
@@ -570,8 +777,18 @@ def canonical_network_id(raw_channel_id: str, channel_name: str, country_code: s
     return None
 
 
+def _normalize_team_side(value: str, *, include_us_nicknames: bool = False) -> str:
+    cleaned = TRAILING_DATE_OR_YEAR_RE.sub("", value).strip()
+    norm = re.sub(r"\s+", " ", _fold_plain(cleaned)).replace("+", "").strip()
+    norm = re.sub(r"^les\s+", "", norm).strip()
+    if include_us_nicknames and norm in _US_PRO_NICKNAME_ALIASES:
+        return _US_PRO_NICKNAME_ALIASES[norm]
+    return _TEAM_ALIASES.get(norm, norm)
+
+
 def extract_matchup_key(title: str, subtitle: str | None = None) -> str | None:
     """Extract a canonical sorted 'team_a|team_b' matchup key if title/subtitle names a fixture."""
+    include_us_nicknames = bool(re.search(r"\b(?:nfl|nba)\b", f"{title} {subtitle or ''}", re.I))
     for raw in (title, subtitle or ""):
         candidate = raw.strip()
         if not candidate:
@@ -598,8 +815,8 @@ def extract_matchup_key(title: str, subtitle: str | None = None) -> str | None:
             continue
         if sep_text == "at" and left.lower() in {"live", "back", "best", "inside", "music", "concert", "day"}:
             continue
-        left_norm = re.sub(r"\s+", " ", _fold_plain(left)).replace("+", "").strip()
-        right_norm = re.sub(r"\s+", " ", _fold_plain(right)).replace("+", "").strip()
+        left_norm = _normalize_team_side(left, include_us_nicknames=include_us_nicknames)
+        right_norm = _normalize_team_side(right, include_us_nicknames=include_us_nicknames)
         if not left_norm or not right_norm or left_norm == right_norm:
             continue
         if left_norm in {"part 1", "part 2"} or right_norm in {"part 1", "part 2"}:
@@ -616,6 +833,8 @@ def infer_is_ppv(
     description: str | None,
     categories: list[str],
 ) -> bool:
+    if _NON_SPORTS_CHANNEL_RE.search(channel_id) or _NON_SPORTS_CHANNEL_RE.search(channel_name):
+        return False
     haystack = " ".join([channel_id, channel_name, title, subtitle or "", description or "", *categories])
     return bool(PPV_SIGNAL_RE.search(haystack))
 
@@ -628,6 +847,15 @@ def infer_is_replay(
     previously_shown: bool,
 ) -> bool:
     if previously_shown:
+        return True
+    title_and_sub = " ".join([title, subtitle or ""])
+    if (
+        _TITLE_REPLAY_OR_SHOULDER_RE.search(title)
+        or (subtitle and _TITLE_REPLAY_OR_SHOULDER_RE.search(subtitle))
+        or _TITLE_REPLAY_OR_SHOULDER_RE.search(title_and_sub)
+    ):
+        return True
+    if HISTORICAL_YEAR_RE.search(title_and_sub):
         return True
     combined = " ".join([title, subtitle or "", description or ""])
     if REPLAY_OR_SHOULDER_RE.search(combined):
@@ -679,6 +907,8 @@ def channel_display_name(channel: ET.Element) -> str:
 
 
 def is_premium_sports_channel(channel_id: str, name: str, premium_sports_ids: set[str]) -> bool:
+    if _NON_SPORTS_CHANNEL_RE.search(channel_id) or _NON_SPORTS_CHANNEL_RE.search(name):
+        return False
     return channel_id in premium_sports_ids or bool(PREMIUM_SPORTS_TERMS.search(name)) or bool(PREMIUM_SPORTS_ID_TERMS.search(channel_id))
 
 
@@ -726,7 +956,14 @@ def is_mls_apple_program(channel_id: str, program: dict) -> bool:
     return channel_id == "MLSSeasonPass.us" or ({"mls", "apple tv"} <= categories)
 
 
-def add_program(programs_by_channel: dict, channel_id: str, program: dict) -> None:
+def _title_specificity_rank(program: dict) -> tuple[int, int, int]:
+    title = str(program.get("title") or "").strip()
+    is_generic = bool(GENERIC_SPORTS_TITLE_RE.match(title))
+    has_matchup = bool(program.get("matchupKey"))
+    return (1 if (has_matchup and not is_generic) else (0 if not is_generic else -1), 1 if has_matchup else 0, metadata_score(program))
+
+
+def add_program(programs_by_channel: dict, channel_id: str, program: dict, channel_name: str = "") -> None:
     programs = programs_by_channel.setdefault(channel_id, [])
     if is_mls_apple_program(channel_id, program):
         programs.append(program)
@@ -735,22 +972,47 @@ def add_program(programs_by_channel: dict, channel_id: str, program: dict) -> No
         same_slot = existing["startAt"] == program["startAt"] and existing["endAt"] == program["endAt"]
         overlapping_duplicate = program_overlap_ratio(existing, program) >= 0.5
         if same_slot or overlapping_duplicate:
-            merged_matchup = existing.get("matchupKey") or program.get("matchupKey")
+            winner, loser = (program, existing) if _title_specificity_rank(program) > _title_specificity_rank(existing) else (existing, program)
+            merged = dict(winner)
+            for field in ("subtitle", "description", "imageUrl", "originalDate", "episode", "competition", "matchupKey"):
+                if not merged.get(field) and loser.get(field):
+                    merged[field] = loser[field]
+            merged["categories"] = list(dict.fromkeys([*(winner.get("categories") or []), *(loser.get("categories") or [])]))
+            best_sport = next((s for s in (winner.get("sportType"), loser.get("sportType")) if s and s != "Sports"), None)
+            sport_context = " ".join(part for part in (merged.get("subtitle"), merged.get("description")) if part) or None
+            merged["sportType"] = (
+                best_sport
+                or infer_sport_type(merged["title"], sport_context, merged["categories"], channel_id, channel_name)
+                or winner.get("sportType")
+                or loser.get("sportType")
+            )
+            if not merged.get("competition"):
+                merged["competition"] = infer_competition(
+                    merged["title"], sport_context, merged["categories"], channel_id, channel_name
+                )
+            for key in ("previouslyShown", "isNew", "isPremiere", "isPPV", "_xmlLive"):
+                if existing.get(key) or program.get(key):
+                    merged[key] = True
+
             was_replay = bool(existing.get("isReplay") or program.get("isReplay"))
             was_live = bool(existing.get("isLive") or program.get("isLive"))
-            if metadata_score(program) > metadata_score(existing):
-                programs[index] = program
-            for key in ("previouslyShown", "isNew", "isPremiere", "isPPV"):
-                if existing.get(key) or program.get(key):
-                    programs[index][key] = True
-            if programs[index].get("previouslyShown") or was_replay:
-                programs[index]["isReplay"] = True
-                programs[index]["isLive"] = False
+            merged_text_replay = infer_is_replay(
+                merged["title"], merged.get("subtitle"), merged.get("description"), merged["categories"], False
+            )
+            if merged_text_replay:
+                merged["isReplay"] = True
+                merged["isLive"] = False
+            elif merged.get("_xmlLive"):
+                merged["isLive"] = True
+                merged["isReplay"] = False
+            elif merged.get("previouslyShown") or was_replay:
+                merged["isReplay"] = True
+                merged["isLive"] = False
             elif was_live:
-                programs[index]["isLive"] = True
-                programs[index]["isReplay"] = False
-            if merged_matchup and not programs[index].get("matchupKey"):
-                programs[index]["matchupKey"] = merged_matchup
+                merged["isLive"] = True
+                merged["isReplay"] = False
+
+            programs[index] = merged
             return
     programs.append(program)
 
@@ -817,16 +1079,18 @@ def ingest_xmltv_root(
         if raw_channel_id not in included_ids:
             continue
         channel_id = raw_channel_id if premium_sports_only else f"{provider_key}:{raw_channel_id}"
+        channel_name = channel_names.get(raw_channel_id, "")
         title = text(programme, "title") or "Untitled"
         subtitle = text(programme, "sub-title")
         description = text(programme, "desc")
         categories = texts(programme, "category")
-        sport_type = infer_sport_type(title, description, categories)
-        competition = infer_competition(title, description, categories)
+        sport_context = " ".join(part for part in (subtitle, description) if part) or None
+        sport_type = infer_sport_type(title, sport_context, categories, raw_channel_id, channel_name)
+        competition = infer_competition(title, sport_context, categories, raw_channel_id, channel_name)
         previously_shown = programme.find("previously-shown") is not None
         xml_has_live_tag = programme.find("live") is not None
         matchup_key = extract_matchup_key(title, subtitle)
-        is_ppv = infer_is_ppv(raw_channel_id, channel_names.get(raw_channel_id, ""), title, subtitle, description, categories)
+        is_ppv = infer_is_ppv(raw_channel_id, channel_name, title, subtitle, description, categories)
         is_replay = infer_is_replay(title, subtitle, description, categories, previously_shown)
         is_live = infer_is_live(
             title,
@@ -855,6 +1119,8 @@ def ingest_xmltv_root(
             "startAt": isoformat(parse_xmltv_time(programme.attrib["start"])),
             "endAt": isoformat(parse_xmltv_time(programme.attrib["stop"])),
         }
+        if xml_has_live_tag:
+            program["_xmlLive"] = True
         if matchup_key:
             program["matchupKey"] = matchup_key
         for key, value in (
@@ -866,7 +1132,7 @@ def ingest_xmltv_root(
         ):
             if value:
                 program[key] = value
-        add_program(programs_by_channel, channel_id, program)
+        add_program(programs_by_channel, channel_id, program, channel_name)
 
 
 def ingest_local_guide(
@@ -953,7 +1219,10 @@ def build_country_payload(
 
     rows = []
     for channel_id, channel in channels.items():
-        programs = program_window(programs_by_channel.get(channel_id, []), now)
+        programs = [
+            {key: value for key, value in program.items() if key != "_xmlLive"}
+            for program in program_window(programs_by_channel.get(channel_id, []), now)
+        ]
         if not programs:
             continue
         rows.append(

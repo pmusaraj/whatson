@@ -53,3 +53,23 @@ class CountryFeedFixesTest(unittest.TestCase):
                     self.assertEqual(command[command.index('--days') + 1], '4')
             self.assertEqual(grabs[2].args[0][:2], ['python3', 'scripts/grab_superguida_epg.py'])
             self.assertFalse(any('scripts/build_editor_picks.py' in call.args[0] for call in run.call_args_list))
+
+    def test_fr_and_uk_refresh_runs_python_grabbers_without_epg_dir(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            for name in ['UK-sky.com', 'UK-virgintvgo.virginmedia.com', 'premium-FR-canalplus.com']:
+                (root / f'custom-{name}.channels.xml').write_text('<channels><channel xmltv_id="test"/></channels>')
+            with (patch.object(refresh_epg, 'SOURCES_DIR', root), patch.object(refresh_epg, 'EPG_DIR', root / 'missing-epg'),
+                  patch.object(refresh_epg, 'NORMALIZED_DIR', root / 'normalized'),
+                  patch.object(refresh_epg, 'WEB_DATA_DIR', root / 'web'), patch.object(refresh_epg, 'run') as run,
+                  patch('sys.argv', ['refresh_epg.py', '--countries', 'FR', 'UK', '--skip-editor-picks'])):
+                self.assertEqual(refresh_epg.main(), 0)
+            grabs = [call.args[0][:2] for call in run.call_args_list if 'timeout' in call.kwargs]
+            self.assertEqual(
+                grabs,
+                [
+                    ['python3', 'scripts/grab_sky_uk_epg.py'],
+                    ['python3', 'scripts/grab_virgin_epg.py'],
+                    ['python3', 'scripts/grab_canalplus_epg.py'],
+                ],
+            )

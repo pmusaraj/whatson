@@ -119,9 +119,16 @@ class StableXmltvTest(unittest.TestCase):
 
         with tempfile.TemporaryDirectory() as tmp:
             out_dir = Path(tmp) / "uhf"
+            out_dir.mkdir(parents=True)
+            (out_dir / "epg.xml").write_text("<tv/>", encoding="utf-8")
+            (out_dir / "epg.xml.gz").write_bytes(b"stale")
             with patch.object(exporter, "OUT_DIR", out_dir):
                 summary = {"generatedAt": "2026-09-15T12:00:00Z"}
                 write_outputs(ET.ElementTree(root), rows, summary)
+            self.assertFalse((out_dir / "epg.xml").exists())
+            self.assertFalse((out_dir / "epg.xml.gz").exists())
+            self.assertTrue((out_dir / "epg-stable.xml").exists())
+            self.assertTrue((out_dir / "epg-stable.xml.gz").exists())
             self.assertTrue((out_dir / "epg-sports.xml").exists())
             self.assertTrue((out_dir / "epg-sports.xml.gz").exists())
             self.assertTrue((out_dir / "channel-aliases.json").exists())
@@ -129,6 +136,10 @@ class StableXmltvTest(unittest.TestCase):
                 gz_root = ET.parse(gz).getroot()
             self.assertEqual([c.get("id") for c in gz_root.findall("channel")], ["CA:TSN1.ca"])
             saved_summary = json.loads((out_dir / "summary.json").read_text(encoding="utf-8"))
+            self.assertTrue(saved_summary["outputXml"].endswith("epg-stable.xml"))
+            self.assertTrue(saved_summary["outputGzip"].endswith("epg-stable.xml.gz"))
+            self.assertEqual(saved_summary["stableChannels"], 2)
+            self.assertEqual(saved_summary["stableProgrammes"], 2)
             self.assertEqual(saved_summary["sportsChannels"], 1)
             self.assertEqual(saved_summary["sportsProgrammes"], 1)
             self.assertEqual(saved_summary["channelAliasCount"], 3)

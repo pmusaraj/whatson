@@ -38,6 +38,20 @@ class UhfMappingTest(unittest.TestCase):
                 self.assertEqual(row["target_xmltv_id"], f"ES:{target}")
                 self.assertEqual(row["review"], "ok")
 
+    def test_fr_and_uk_sports_aliases_map_to_approved_targets(self):
+        cases = [
+            ("French Sports", "FR-SP:Bein-Sports-1FR", "FR:beINSports1.fr"),
+            ("French Sports", "FR-SP:Bein-Sports-max-4", "FR:beINSportsMax4.fr"),
+            ("French Sports", "FR- Canal+live 1", "FR:CanalPlusLive1.fr"),
+            ("UK", "UK-BT Sport 1", "UK:TNTSports1.uk"),
+            ("UK", "UK-Premier Sport", "UK:PremierSports1.uk"),
+        ]
+        for category, name, expected in cases:
+            with self.subTest(name=name):
+                row = self.row(name, category=category)
+                self.assertEqual(row["target_xmltv_id"], expected)
+                self.assertEqual(row["review"], "ok")
+
 
 if __name__ == "__main__":
     unittest.main()

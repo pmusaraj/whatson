@@ -14,9 +14,14 @@ from pathlib import Path
 
 try:
     from build_web_data import (
+        GENERIC_SPORTS_TITLE_RE,
+        HISTORICAL_YEAR_RE,
         LIVE_SIGNAL_RE,
         PPV_SIGNAL_RE,
         REPLAY_OR_SHOULDER_RE,
+        SPORT_KEYWORDS,
+        _NON_SPORTS_CHANNEL_RE,
+        _TITLE_REPLAY_OR_SHOULDER_RE,
         canonical_network_id,
         extract_matchup_key,
         infer_competition,
@@ -24,9 +29,14 @@ try:
     )
 except ModuleNotFoundError:
     from scripts.build_web_data import (
+        GENERIC_SPORTS_TITLE_RE,
+        HISTORICAL_YEAR_RE,
         LIVE_SIGNAL_RE,
         PPV_SIGNAL_RE,
         REPLAY_OR_SHOULDER_RE,
+        SPORT_KEYWORDS,
+        _NON_SPORTS_CHANNEL_RE,
+        _TITLE_REPLAY_OR_SHOULDER_RE,
         canonical_network_id,
         extract_matchup_key,
         infer_competition,
@@ -41,37 +51,19 @@ SIMULCAST_WINDOW = timedelta(minutes=90)
 REPEAT_WINDOW = timedelta(minutes=30)
 MAX_EVENT_DURATION = timedelta(hours=12)
 
-GENERIC_TITLE_RE = re.compile(
-    r"^(?:live[: -]*)?(?:la ?liga|premier league|serie a|ligue 1|bundesliga|"
-    r"nba|nhl|nfl|mlb(?: baseball)?|sports?|football|soccer|tennis|golf|rugby)$",
-    re.I,
-)
+GENERIC_TITLE_RE = GENERIC_SPORTS_TITLE_RE
 DOCUMENTARY_OR_SERIES_CATEGORY_RE = re.compile(
     r"documentary|documentaire|documental|dokument|series|s[eé]rie|drama",
     re.I,
 )
 PLACEHOLDER_TITLE_RE = re.compile(
-    r"^(?:untitled|no events?|no upcoming events?|aucun [eé]v[eé]nement|sin eventos|nessun evento.*)$",
+    r"^(?:untitled|no events?|no upcoming events?|aucun [eé]v[eé]nement|sin eventos|nessun evento.*|"
+    r"(?:\.\.\s*)?programmes coming soon|fin des programmes|pas de diffusion|"
+    r"vivez en direct les [eé]v[eé]nements de canal\+.*|"
+    r"bein sports, le plus grand des spectacles|cha[îi]ne [eé]v[eé]nementielle.*)$",
     re.I,
 )
-SPORT_CATEGORIES = {
-    "sport",
-    "sports",
-    "deportes",
-    "football",
-    "soccer",
-    "hockey",
-    "basketball",
-    "baseball",
-    "tennis",
-    "golf",
-    "rugby",
-    "cricket",
-    "cycling",
-    "boxing",
-    "mma",
-    "motorsports",
-}
+SPORT_CATEGORIES = SPORT_KEYWORDS
 US_OPEN_RE = re.compile(r"\bu\.?s\.? open\b|amerika a[cç][ıi]k", re.I)
 WRAPPER_STRIP_RE = re.compile(
     r"^(?:live|en direct|en directo|en vivo|ao vivo|em direto|directo|direto|diretta|canl[ıi])\s*[:\-–—|]+\s*",
@@ -133,6 +125,8 @@ def is_eligible_airing(
     now: datetime,
     lookahead_hours: int,
     aired_earlier: bool,
+    channel_id: str = "",
+    channel_name: str = "",
 ) -> bool:
     title = str(program.get("title") or "").strip()
     subtitle = str(program.get("subtitle") or "").strip()
@@ -156,6 +150,10 @@ def is_eligible_airing(
     if aired_earlier or program.get("previouslyShown") or program.get("isReplay") is True:
         return False
 
+    title_and_sub = f"{title} {subtitle}"
+    if _TITLE_REPLAY_OR_SHOULDER_RE.search(title_and_sub) or HISTORICAL_YEAR_RE.search(title_and_sub):
+        return False
+
     combined = f"{title} {subtitle} {description}"
     if REPLAY_OR_SHOULDER_RE.search(combined):
         return False
@@ -164,10 +162,14 @@ def is_eligible_airing(
     if DOCUMENTARY_OR_SERIES_CATEGORY_RE.search(" ".join(categories)):
         return False
 
-    is_ppv = bool(program.get("isPPV")) or bool(PPV_SIGNAL_RE.search(combined))
+    is_non_sport_channel = bool(_NON_SPORTS_CHANNEL_RE.search(channel_id) or _NON_SPORTS_CHANNEL_RE.search(channel_name))
+    is_ppv = False if is_non_sport_channel else (bool(program.get("isPPV")) or bool(PPV_SIGNAL_RE.search(combined)))
+    sport_context = " ".join(part for part in (subtitle, description) if part) or None
+    sport_type = program.get("sportType") or infer_sport_type(title, sport_context, list(categories), channel_id, channel_name)
+    competition = program.get("competition") or infer_competition(title, sport_context, list(categories), channel_id, channel_name)
     has_sport_signal = bool(
-        program.get("sportType")
-        or program.get("competition")
+        sport_type
+        or competition
         or (categories & SPORT_CATEGORIES)
         or is_ppv
     )
@@ -183,7 +185,7 @@ def is_eligible_airing(
     if matchup_key or is_ppv or {"mls", "apple tv"} <= categories or US_OPEN_RE.search(combined):
         return True
 
-    return bool(LIVE_SIGNAL_RE.search(combined)) and (from_premium or bool(program.get("sportType") or program.get("competition")))
+    return bool(LIVE_SIGNAL_RE.search(combined)) and (from_premium or bool(sport_type or competition))
 
 
 def collect_live_sports_airings(
@@ -228,12 +230,16 @@ def collect_live_sports_airings(
             except (KeyError, TypeError, ValueError):
                 aired_earlier = False
 
+        channel_id = str(channel.get("id") or "")
+        channel_name = str(channel.get("name") or channel_id)
         if not is_eligible_airing(
             program,
             from_premium=from_premium,
             now=now,
             lookahead_hours=lookahead_hours,
             aired_earlier=aired_earlier,
+            channel_id=channel_id,
+            channel_name=channel_name,
         ):
             continue
 
@@ -241,14 +247,14 @@ def collect_live_sports_airings(
         subtitle = program.get("subtitle")
         description = program.get("description")
         categories = list(program.get("categories") or [])
-        sport_type = program.get("sportType") or infer_sport_type(title, description, categories)
-        competition = program.get("competition") or infer_competition(title, description, categories)
+        sport_context = " ".join(part for part in (subtitle, description) if part) or None
+        sport_type = program.get("sportType") or infer_sport_type(title, sport_context, categories, channel_id, channel_name)
+        competition = program.get("competition") or infer_competition(title, sport_context, categories, channel_id, channel_name)
         matchup_key = program.get("matchupKey") or extract_matchup_key(title, subtitle)
-        channel_id = str(channel.get("id") or "")
-        channel_name = str(channel.get("name") or channel_id)
         canon = channel.get("canonicalNetworkId") or canonical_network_id(channel_id, channel_name, country)
-        is_ppv = bool(program.get("isPPV")) or bool(
-            PPV_SIGNAL_RE.search(f"{channel_id} {channel_name} {title} {subtitle or ''}")
+        is_non_sport_channel = bool(_NON_SPORTS_CHANNEL_RE.search(channel_id) or _NON_SPORTS_CHANNEL_RE.search(channel_name))
+        is_ppv = False if is_non_sport_channel else (
+            bool(program.get("isPPV")) or bool(PPV_SIGNAL_RE.search(f"{channel_id} {channel_name} {title} {subtitle or ''}"))
         )
         resolved_title = display_title(title, subtitle)
 

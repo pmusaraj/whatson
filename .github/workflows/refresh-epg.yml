@@ -51,8 +51,7 @@ jobs:
         uses: actions/cache/restore@v4
         with:
           # Previous grab output: fallback when a source grab fails, and the
-          # inputs for the offline web/data rebuild. web/data/series.json is
-          # tracked in git and intentionally not cached. Editor picks are
+          # inputs for the offline web/data rebuild. Editor picks are
           # owned by the separate Editor picks workflow, so picks are fetched
           # live before deploy (below) instead of being cached here: sharing
           # one cache key prefix let this job redeploy stale picks over fresh
@@ -96,10 +95,9 @@ jobs:
             echo "::warning::live editors-picks.json fetch failed; shipping committed copy"
           fi
 
-      - name: Render picks and series pages
+      - name: Render picks page
         run: |
           python3 scripts/build_editor_picks_html.py
-          python3 scripts/build_series_report.py --render-only
 
       - name: Validate deployable guide data
         run: |
@@ -120,7 +118,7 @@ jobs:
           print(f"countries={len(countries)} totalChannels={total}")
           assert total > 100, f"suspiciously few channels: {total}"
 
-          for name in ("editors-picks.json", "live-sports.json", "series.json"):
+          for name in ("editors-picks.json", "live-sports.json"):
               json.loads((web_data / name).read_text())
               print(f"{name} ok")
           live_sports = json.loads((web_data / "live-sports.json").read_text())
@@ -130,6 +128,7 @@ jobs:
           if summary.exists():
               print("uhf summary ok:", json.loads(summary.read_text()).get("generatedAt"))
               assert (web_data / "uhf" / "channel-aliases.json").exists(), "missing web/data/uhf/channel-aliases.json"
+              assert (web_data / "uhf" / "epg-stable.xml.gz").exists(), "missing web/data/uhf/epg-stable.xml.gz"
               assert (web_data / "uhf" / "epg-sports.xml.gz").exists(), "missing web/data/uhf/epg-sports.xml.gz"
           else:
               print("::warning::web/data/uhf/summary.json missing (no UHF output this run)")

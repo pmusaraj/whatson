@@ -51,6 +51,18 @@ def run(command: list[str], *, cwd: Path = ROOT, env: dict[str, str] | None = No
             raise subprocess.CalledProcessError(returncode, command)
 
 
+def is_python_grabber(channels_file: Path) -> bool:
+    return channels_file.name.endswith(
+        (
+            "-tv.sfr.fr.channels.xml",
+            "-superguidatv.it.channels.xml",
+            "-sky.com.channels.xml",
+            "-virgintvgo.virginmedia.com.channels.xml",
+            "-canalplus.com.channels.xml",
+        )
+    )
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description="Refresh curated EPG XMLTV snapshots and rebuild web/data JSON.")
     parser.add_argument(
@@ -61,9 +73,6 @@ def main() -> int:
     parser.add_argument("--skip-editor-picks", action="store_true", help="Rebuild guides without requesting editorial selections")
     parser.add_argument("--countries", nargs="+", help="Refresh only these country codes")
     args = parser.parse_args()
-
-    if not EPG_DIR.exists():
-        raise SystemExit(f"Missing iptv-org EPG checkout: {EPG_DIR}")
 
     NORMALIZED_DIR.mkdir(parents=True, exist_ok=True)
     WEB_DATA_DIR.mkdir(parents=True, exist_ok=True)
@@ -80,6 +89,8 @@ def main() -> int:
     channels_files = [path for path in channels_files if len(ET.parse(path).getroot())]
     if not channels_files:
         raise SystemExit(f"No custom channel XML files found under {SOURCES_DIR}")
+    if not args.dry_run and any(not is_python_grabber(path) for path in channels_files) and not EPG_DIR.exists():
+        raise SystemExit(f"Missing iptv-org EPG checkout: {EPG_DIR}")
 
     start_date = (datetime.now(timezone.utc) - timedelta(days=START_DATE_OFFSET_DAYS)).date().isoformat()
     env = os.environ.copy()
@@ -120,11 +131,23 @@ def main() -> int:
             command = ["python3", "scripts/grab_sfr_epg.py", "--channels", str(channels_file),
                        "--output", str(output_file), "--start-date", start_date, "--days", str(DAYS_TO_GRAB)]
             timeout = 300
-        if channels_file.name.endswith("-superguidatv.it.channels.xml"):
+        elif channels_file.name.endswith("-superguidatv.it.channels.xml"):
             # Super Guida TV only serves today plus the next two days.
             command = ["python3", "scripts/grab_superguida_epg.py", "--channels", str(channels_file),
                        "--output", str(output_file), "--days", str(min(DAYS_TO_GRAB, 3))]
             timeout = 900
+        elif channels_file.name.endswith("-sky.com.channels.xml"):
+            command = ["python3", "scripts/grab_sky_uk_epg.py", "--channels", str(channels_file),
+                       "--output", str(output_file), "--start-date", start_date, "--days", str(DAYS_TO_GRAB)]
+            timeout = 180
+        elif channels_file.name.endswith("-virgintvgo.virginmedia.com.channels.xml"):
+            command = ["python3", "scripts/grab_virgin_epg.py", "--channels", str(channels_file),
+                       "--output", str(output_file), "--start-date", start_date, "--days", str(DAYS_TO_GRAB)]
+            timeout = 180
+        elif channels_file.name.endswith("-canalplus.com.channels.xml"):
+            command = ["python3", "scripts/grab_canalplus_epg.py", "--channels", str(channels_file),
+                       "--output", str(output_file), "--start-date", start_date, "--days", str(DAYS_TO_GRAB)]
+            timeout = 300
         if args.dry_run:
             print("$", " ".join(command), flush=True)
             continue

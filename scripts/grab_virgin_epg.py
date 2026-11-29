@@ -57,6 +57,10 @@ def build_guide(channels: ET.Element, segments: list[list[dict]]) -> ET.ElementT
                 for tag, key in [("title", "title"), ("sub-title", "seriesName"), ("desc", "description")]:
                     if item.get(key):
                         ET.SubElement(programme, tag, {"lang": "en"}).text = item[key]
+                for genre in item.get("genres") or []:
+                    genre_name = genre.get("name") if isinstance(genre, dict) else genre
+                    if genre_name and str(genre_name).strip():
+                        ET.SubElement(programme, "category", {"lang": "en"}).text = str(genre_name).strip()
                 programmes[(channel_id, start, stop)] = programme
     for key in sorted(programmes):
         tv.append(programmes[key])
@@ -77,7 +81,7 @@ def main() -> int:
         parser.error("--days must be positive")
     urls = [f"{ENDPOINT}/{args.start_date + timedelta(days=day):%Y%m%d}{segment:02d}0000"
             for day in range(args.days) for segment in (0, 6, 12, 18)]
-    with ThreadPoolExecutor(max_workers=3) as pool:
+    with ThreadPoolExecutor(max_workers=4) as pool:
         segments = list(pool.map(fetch_segment, urls))
     tree = build_guide(ET.parse(args.channels).getroot(), segments)
     args.output.parent.mkdir(parents=True, exist_ok=True)

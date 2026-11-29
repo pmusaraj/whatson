@@ -68,10 +68,17 @@ MANUAL_ALIASES = {
     ("FR", "FR-SP:Canal+ Foot"): "FR:CanalPlusFoot.fr",
     ("FR", "FR-SP:Canal+Sport"): "FR:CanalPlusSport.fr",
     ("FR", "FR-SP:Canal+ Sport 360"): "FR:CanalPlusSport360.fr",
+    ("FR", "FR-SP:Canal+ Sport 360 v2"): "FR:CanalPlusSport360.fr",
     ("FR", "FR-SP:AutoMoto"): "FR:Automotolachaine.fr",
     ("FR", "FR-SP:EUROSPORT 1"): "FR:Eurosport1.fr",
     ("FR", "FR-SP:EUROSPORT 2"): "FR:Eurosport2.fr",
     ("FR", "FR-SP:EQUIDIA"): "FR:EquidiaLive.fr",
+    ("FR", "FR-SP:Bein-Sports-1FR"): "FR:beINSports1.fr",
+    ("FR", "FR-SP:Bein-Sports-1FR V2"): "FR:beINSports1.fr",
+    ("FR", "FR-SP:Bein-Sports-2FR"): "FR:beINSports2.fr",
+    ("FR", "FR-SP:Bein-Sports-3FR"): "FR:beINSports3.fr",
+    **{("FR", f"FR-SP:Bein-Sports-max-{n}"): f"FR:beINSportsMax{n}.fr" for n in range(4, 11)},
+    **{("FR", f"FR- Canal+live {n}"): f"FR:CanalPlusLive{n}.fr" for n in range(1, 20)},
     # Canada
     ("CA", "Sportsnet (Ontario)"): "CA:Sportsnet.ca",
     ("CA", "Canada- Sports Net 360 FHD"): "CA:Sportsnet360.ca",
@@ -114,6 +121,11 @@ MANUAL_ALIASES = {
     ("ES", "ESP-Movistar LaLiga 2"): "ES:LaLigaTV2porMovistarPlusPlus.es",
     ("ES", "ESP-Movistar LaLiga 3"): "ES:LaLigaTV3porMovistarPlusPlus.es",
     # UK
+    ("UK", "UK-BT Sport 1"): "UK:TNTSports1.uk",
+    ("UK", "UK-BT Sport 2"): "UK:TNTSports2.uk",
+    ("UK", "UK-BT Sport 3"): "UK:TNTSports3.uk",
+    ("UK", "UK-Premier Sport"): "UK:PremierSports1.uk",
+    ("UK", "UK-premier sport 2"): "UK:PremierSports2.uk",
     ("UK", "UK| Sky Sports Main Event"): "UK:SkySportsMainEvent.uk",
     ("UK", "UK| Sky Sports Premier League"): "UK:SkySportsPremierLeague.uk",
     ("UK", "UK| Sky Sports Football"): "UK:SkySportsFootball.uk",
@@ -126,8 +138,8 @@ MANUAL_ALIASES = {
     ("UK", "UK| TNT Sports 2"): "UK:TNTSports2.uk",
     ("UK", "UK| TNT Sports 3"): "UK:TNTSports3.uk",
     ("UK", "UK| TNT Sports 4"): "UK:TNTSports4.uk",
-    ("UK", "UK| Premier Sports 1"): "UK:PremierSports1.ie",
-    ("UK", "UK| Premier Sports 2"): "UK:PremierSports2.ie",
+    ("UK", "UK| Premier Sports 1"): "UK:PremierSports1.uk",
+    ("UK", "UK| Premier Sports 2"): "UK:PremierSports2.uk",
     # US
     ("US", "USA- ESPN"): "US:ESPN.us",
     ("US", "USA- ESPN 2"): "US:ESPN2.us",
@@ -208,6 +220,25 @@ def guide_sites_by_channel(country: str) -> dict[str, list[str]]:
     return {channel_id: sorted(values) for channel_id, values in sites.items()}
 
 
+SUPPLEMENTAL_TARGETS: dict[str, list[tuple[str, str, list[str]]]] = {
+    "FR": [
+        ("beINSports1.fr", "beIN SPORTS 1", ["canalplus.com", "tv.sfr.fr"]),
+        ("beINSports2.fr", "beIN SPORTS 2", ["canalplus.com", "tv.sfr.fr"]),
+        ("beINSports3.fr", "beIN SPORTS 3", ["canalplus.com", "tv.sfr.fr"]),
+        *[(f"beINSportsMax{n}.fr", f"beIN SPORTS MAX {n}", ["canalplus.com", "tv.sfr.fr"]) for n in range(4, 11)],
+        *[(f"CanalPlusLive{n}.fr", f"CANAL+LIVE {n}", ["canalplus.com"]) for n in range(1, 20)],
+        ("Ligue1Plus1.fr", "LIGUE 1+", ["tv.sfr.fr"]),
+        *[(f"Ligue1Plus{n}.fr", f"LIGUE 1+ {n}", ["tv.sfr.fr"]) for n in range(2, 11)],
+    ],
+    "UK": [
+        ("SkySportsPlus.uk", "Sky Sports+", ["sky.com", "virgintvgo.virginmedia.com"]),
+        ("PremierSports1.uk", "Premier Sports 1", ["sky.com", "virgintvgo.virginmedia.com"]),
+        ("PremierSports2.uk", "Premier Sports 2", ["sky.com", "virgintvgo.virginmedia.com"]),
+        ("PremierSportsRugby.uk", "Premier Sports Rugby", ["virgintvgo.virginmedia.com"]),
+    ],
+}
+
+
 def load_targets() -> tuple[dict[str, dict], dict[str, str], dict[str, list[str]]]:
     """Load all iptv-org mapped channels for target countries.
 
@@ -236,6 +267,24 @@ def load_targets() -> tuple[dict[str, dict], dict[str, str], dict[str, list[str]
                 "raw_id": raw_id,
                 "guide_sites": guide_sites.get(raw_id, []),
             }
+            raw_to_target[raw_id.lower()] = target_id
+            raw_to_target[target_id.lower()] = target_id
+            norm_to_targets.setdefault(normalize(name), []).append(target_id)
+            norm_to_targets.setdefault(normalize(raw_id), []).append(target_id)
+
+        for raw_id, name, sites in SUPPLEMENTAL_TARGETS.get(country, []):
+            target_id = f"{country}:{raw_id}"
+            if target_id in targets:
+                merged_sites = sorted(set(targets[target_id]["guide_sites"]) | set(sites))
+                targets[target_id]["guide_sites"] = merged_sites
+            else:
+                targets[target_id] = {
+                    "id": target_id,
+                    "name": name,
+                    "country": country,
+                    "raw_id": raw_id,
+                    "guide_sites": sorted(sites),
+                }
             raw_to_target[raw_id.lower()] = target_id
             raw_to_target[target_id.lower()] = target_id
             norm_to_targets.setdefault(normalize(name), []).append(target_id)

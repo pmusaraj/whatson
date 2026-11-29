@@ -83,10 +83,10 @@ That script:
 
 The project also publishes a custom XMLTV-style guide export for approved UHF/Xtream channel mappings:
 
-- XMLTV: https://heywhatson.tv/data/uhf/epg.xml
-- Gzipped XMLTV: https://heywhatson.tv/data/uhf/epg.xml.gz
-- Stable-ID XMLTV (recommended for new UHF configurations): https://heywhatson.tv/data/uhf/epg-stable.xml
+- Stable-ID XMLTV: https://heywhatson.tv/data/uhf/epg-stable.xml
 - Gzipped stable-ID XMLTV: https://heywhatson.tv/data/uhf/epg-stable.xml.gz
+- Sports-only stable-ID XMLTV: https://heywhatson.tv/data/uhf/epg-sports.xml
+- Gzipped sports-only stable-ID XMLTV: https://heywhatson.tv/data/uhf/epg-sports.xml.gz
 - Channel mapping index: https://heywhatson.tv/data/uhf/channels.json
 - Build summary: https://heywhatson.tv/data/uhf/summary.json
 - Validation report: https://heywhatson.tv/data/uhf/validation.json
@@ -95,7 +95,7 @@ The project also publishes a custom XMLTV-style guide export for approved UHF/Xt
 
 The export includes display-name aliases copied from the UHF playlist row and the matched source guide channel. UHF source snapshots and exports are generated during each Cloudflare build and are not committed.
 
-The original export retains its historical `uhf:<uhf_pk>` IDs for compatibility. These IDs refer to the original playlist export; UHF's database row IDs can change after a playlist is reimported. The new `epg-stable.xml` uses source IDs such as `CA:TSN1.ca` and `ES:La1.es`, groups duplicate playlist variants into one schedule, and keeps their display-name aliases. The same stable feed is also generated at `/data/epg.xml` for older saved provider references. These new URLs become available after deploying this change.
+The `epg-stable.xml` (and `epg-sports.xml`) exports use source IDs such as `CA:TSN1.ca` and `ES:La1.es`, group duplicate playlist variants into one schedule, and keep their display-name aliases. The same stable feed is also mirrored at `/data/epg.xml` for older saved provider references.
 
 Orange Spain is fetched by `scripts/grab_orange_epg.py`: each of the three daily eight-hour segments contains all channels, so it downloads each segment once rather than repeatedly fetching it for every channel. Downloads retry transient failures and publish the snapshot only after all segments succeed. Canadian grab timeouts scale with the selected channel count.
 
@@ -164,35 +164,6 @@ python3 scripts/build_web_data.py
 This reads `data/normalized/*.xml` and rewrites `web/data/*.json`.
 
 ## Regenerate editor picks
-
-### Weekly series report
-
-The unlisted `/series` page contains up to five current-year domestic series each from France, Italy,
-Spain, the UK and Canada, with editorial and production-source links. Canadian
-picks are originals in English or French. US productions/co-productions and
-unverified origins are excluded. The page has no navigation link and requests
-`noindex`; it is publicly accessible to anyone with the URL.
-
-The **Weekly series report** workflow runs Mondays at 08:25 UTC using the existing
-`OPENCODE_GO_API_KEY` secret. It ranks the reviewed catalogue with OpenCode Go,
-validates all selected IDs, and commits the report and its dated archive. It preserves
-the previous edition if generation fails. The initial edition was researched and
-seeded without an LLM request. Only series first released in the current calendar year qualify; season 6 and
-above is excluded, and seasons 1–2 take precedence over seasons 3–5. Cards show
-broadcaster/platform, production company and sourced airing details. Original
-broadcast runs are labelled separately from streaming release dates. Countries
-with fewer eligible candidates show fewer picks, without older backfill.
-
-```bash
-python3 scripts/build_series_report.py              # Generate once per UTC week
-python3 scripts/build_series_report.py --force      # Re-rank the current week
-python3 scripts/build_series_report.py --render-only # Rebuild HTML, no API needed
-```
-
-The current report is `web/data/series.json`; HTML is `web/series/index.html`.
-Archives live in `data/series/reports/`. Cloudflare builds only render the saved
-edition; they do not call the LLM. See [series maintenance](docs/series-report.md)
-for the catalogue, scope, validation and how to introduce new titles.
 
 ### Sports picks
 
