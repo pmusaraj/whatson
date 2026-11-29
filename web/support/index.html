@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Support &amp; FAQ — What's On Live / heywhatson.tv</title>
+    <meta name="description" content="Setup guide and support for What's On Live on iPhone, iPad, and Apple TV." />
+    <link rel="preload" href="../fonts/InterVariable.woff2" as="font" type="font/woff2" crossorigin />
+    <style>
+      @font-face {
+        font-family: "InterVariable";
+        src: url("../fonts/InterVariable.woff2") format("woff2");
+        font-weight: 100 900;
+        font-style: normal;
+        font-display: swap;
+      }
+      :root {
+        color-scheme: dark;
+        --bg: #090b14;
+        --surface: #121626;
+        --border: rgba(255, 255, 255, 0.09);
+        --text: #eef2ff;
+        --muted: #9aa6c4;
+        --accent: #60a5fa;
+      }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        font-family: "InterVariable", -apple-system, BlinkMacSystemFont, "SF Pro Text", sans-serif;
+        background: radial-gradient(circle at top center, #141936 0%, var(--bg) 52%);
+        color: var(--text);
+        line-height: 1.65;
+        min-height: 100vh;
+      }
+      .wrap {
+        max-width: 760px;
+        margin: 0 auto;
+        padding: 40px 20px 64px;
+      }
+      header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        margin-bottom: 32px;
+      }
+      .brand {
+        font-weight: 700;
+        font-size: 1.05rem;
+        color: var(--text);
+        text-decoration: none;
+        letter-spacing: -0.02em;
+      }
+      .nav {
+        display: flex;
+        gap: 16px;
+        font-size: 0.92rem;
+      }
+      a { color: var(--accent); text-decoration: none; }
+      a:hover { text-decoration: underline; }
+      h1 {
+        font-size: clamp(1.75rem, 3vw, 2.25rem);
+        margin: 0 0 8px;
+        letter-spacing: -0.03em;
+      }
+      .lead {
+        color: var(--muted);
+        font-size: 0.98rem;
+        margin: 0 0 28px;
+      }
+      section {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 14px;
+        padding: 22px 24px;
+        margin-bottom: 16px;
+      }
+      h2 {
+        font-size: 1.08rem;
+        margin: 0 0 10px;
+        color: var(--text);
+      }
+      p, ul, ol {
+        margin: 0;
+        color: var(--muted);
+        font-size: 0.97rem;
+      }
+      p + p, p + ol, p + ul { margin-top: 10px; }
+      ul, ol { padding-left: 20px; }
+      li + li { margin-top: 6px; }
+      footer {
+        margin-top: 32px;
+        font-size: 0.88rem;
+        color: var(--muted);
+      }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <header>
+        <a class="brand" href="/">heywhatson.tv</a>
+        <nav class="nav">
+          <a href="/">Live Guide</a>
+          <a href="/privacy/">Privacy</a>
+        </nav>
+      </header>
+
+      <main>
+        <h1>What's On Live — Support &amp; FAQ</h1>
+        <p class="lead">Setup and playback guide for iPhone, iPad, and Apple TV.</p>
+
+        <section>
+          <h2>Getting Started</h2>
+          <ol>
+            <li><strong>Browse Live Sports Immediately:</strong> Open the app to see Editor's Picks, live matches, and upcoming broadcasts across leagues and preferred broadcast regions with no sign-in required.</li>
+            <li><strong>Connect Your Server (Optional Playback):</strong> Open <strong>Settings &rarr; Add Xtream Server</strong>, enter your own server URL and account credentials, and choose which channel categories to sync.</li>
+            <li><strong>Watch &amp; Zap:</strong> Tap any event or channel to launch playback with multi-server fallback, hardware deinterlacing, AirPlay, and Picture in Picture (iPhone &amp; iPad).</li>
+          </ol>
+        </section>
+
+        <section>
+          <h2>Player Tips</h2>
+          <ul>
+            <li><strong>iPhone Rotation:</strong> Rotating from portrait to landscape automatically switches the player to fullscreen (and back to portrait when rotated upright).</li>
+            <li><strong>Apple TV Remote:</strong> Press <strong>Select</strong> or tap the touch surface during fullscreen playback to reveal audio, deinterlace, aspect-fill, and channel-zapping controls.</li>
+            <li><strong>Engine Choice:</strong> Switch between <strong>VLC</strong> (recommended for MPEG-TS &amp; interlaced feeds) and <strong>AVPlayer</strong> in Settings.</li>
+          </ul>
+        </section>
+
+        <section>
+          <h2>Important Notice</h2>
+          <p><strong>What's On Live</strong> is strictly a sports broadcast schedule guide and Bring-Your-Own-Server media player. It does not provide, host, endorse, or include any television channels, playlists, or video streams.</p>
+        </section>
+
+        <section>
+          <h2>Need Help?</h2>
+          <p>Report bugs or ask questions on GitHub: <a href="https://github.com/pmusaraj/whatson/issues" target="_blank" rel="noreferrer">github.com/pmusaraj/whatson/issues</a>.</p>
+        </section>
+      </main>
+
+      <footer>
+        <a href="/">heywhatson.tv</a> · <a href="/privacy/">Privacy Policy</a>
+      </footer>
+    </div>
+  </body>
+</html>

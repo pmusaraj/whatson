@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Privacy Policy — What's On Live / heywhatson.tv</title>
+    <meta name="description" content="Privacy Policy for What's On Live on iPhone, iPad, and Apple TV and heywhatson.tv." />
+    <link rel="preload" href="../fonts/InterVariable.woff2" as="font" type="font/woff2" crossorigin />
+    <style>
+      @font-face {
+        font-family: "InterVariable";
+        src: url("../fonts/InterVariable.woff2") format("woff2");
+        font-weight: 100 900;
+        font-style: normal;
+        font-display: swap;
+      }
+      :root {
+        color-scheme: dark;
+        --bg: #090b14;
+        --surface: #121626;
+        --border: rgba(255, 255, 255, 0.09);
+        --text: #eef2ff;
+        --muted: #9aa6c4;
+        --accent: #60a5fa;
+      }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        font-family: "InterVariable", -apple-system, BlinkMacSystemFont, "SF Pro Text", sans-serif;
+        background: radial-gradient(circle at top center, #141936 0%, var(--bg) 52%);
+        color: var(--text);
+        line-height: 1.65;
+        min-height: 100vh;
+      }
+      .wrap {
+        max-width: 760px;
+        margin: 0 auto;
+        padding: 40px 20px 64px;
+      }
+      header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        margin-bottom: 32px;
+      }
+      .brand {
+        font-weight: 700;
+        font-size: 1.05rem;
+        color: var(--text);
+        text-decoration: none;
+        letter-spacing: -0.02em;
+      }
+      .nav {
+        display: flex;
+        gap: 16px;
+        font-size: 0.92rem;
+      }
+      a { color: var(--accent); text-decoration: none; }
+      a:hover { text-decoration: underline; }
+      h1 {
+        font-size: clamp(1.75rem, 3vw, 2.25rem);
+        margin: 0 0 8px;
+        letter-spacing: -0.03em;
+      }
+      .updated {
+        color: var(--muted);
+        font-size: 0.92rem;
+        margin: 0 0 28px;
+      }
+      section {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 14px;
+        padding: 22px 24px;
+        margin-bottom: 16px;
+      }
+      h2 {
+        font-size: 1.08rem;
+        margin: 0 0 10px;
+        color: var(--text);
+      }
+      p, ul {
+        margin: 0;
+        color: var(--muted);
+        font-size: 0.97rem;
+      }
+      p + p, p + ul { margin-top: 10px; }
+      ul { padding-left: 20px; }
+      li + li { margin-top: 6px; }
+      footer {
+        margin-top: 32px;
+        font-size: 0.88rem;
+        color: var(--muted);
+      }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <header>
+        <a class="brand" href="/">heywhatson.tv</a>
+        <nav class="nav">
+          <a href="/">Live Guide</a>
+          <a href="/support/">Support</a>
+        </nav>
+      </header>
+
+      <main>
+        <h1>Privacy Policy</h1>
+        <p class="updated">Applies to What's On Live (iPhone, iPad, and Apple TV) and heywhatson.tv — Last updated November 28, 2026</p>
+
+        <section>
+          <h2>No Personal Data Collection</h2>
+          <p><strong>What's On Live</strong> collects no personal information, requires no user account, and includes zero third-party analytics, crash-tracking, or advertising SDKs.</p>
+        </section>
+
+        <section>
+          <h2>Credentials, Local Storage &amp; Optional iCloud Sync</h2>
+          <p>If you choose to connect a self-hosted or authorized Xtream server, your server URL, username, password, synced channel catalogs, favorites, EPG listings, and playback settings are stored locally on your device (SwiftData &amp; UserDefaults).</p>
+          <p>When <strong>iCloud Sync</strong> is enabled, your saved servers (with end-to-end CloudKit-encrypted passwords), enabled category selections, favorites, and preferences sync exclusively through your private Apple iCloud database across your iPhone, iPad, and Apple TV. Neither your credentials nor synced configuration are ever sent to or readable by <strong>heywhatson.tv</strong>.</p>
+          <p>Media playback and EPG connections communicate directly with the Xtream server you configure.</p>
+        </section>
+
+        <section>
+          <h2>Live Sports Schedule Requests</h2>
+          <p>To display live and upcoming sports broadcasts and match channel names cleanly, the app fetches read-only JSON schedule and alias data anonymously from <strong>heywhatson.tv</strong>.</p>
+          <p>No device identifiers, advertising IDs, or personal telemetry are attached to these requests.</p>
+        </section>
+
+        <section>
+          <h2>Local Network &amp; Background Audio</h2>
+          <ul>
+            <li><strong>Local Network:</strong> Used only when you connect to a server hosted on your local network or cast playback to an AirPlay receiver.</li>
+            <li><strong>Background Audio:</strong> Used solely to continue audio playback during Picture in Picture on iPhone and iPad.</li>
+          </ul>
+        </section>
+
+        <section>
+          <h2>Contact</h2>
+          <p>Questions about privacy can be posted at <a href="https://github.com/pmusaraj/whatson/issues" target="_blank" rel="noreferrer">github.com/pmusaraj/whatson/issues</a>.</p>
+        </section>
+      </main>
+
+      <footer>
+        <a href="/">heywhatson.tv</a> · <a href="/support/">Support &amp; FAQ</a>
+      </footer>
+    </div>
+  </body>
+</html>

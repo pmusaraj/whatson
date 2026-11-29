@@ -53,10 +53,16 @@ jobs:
             curl -sf --retry 3 --max-time 300 \
               "https://heywhatson.tv/data/uhf/${file}" -o "web/data/uhf/${file}"
           done
+          for file in channel-aliases.json epg-sports.xml epg-sports.xml.gz; do
+            curl -sf --retry 3 --max-time 300 \
+              "https://heywhatson.tv/data/uhf/${file}" -o "web/data/uhf/${file}" || rm -f "web/data/uhf/${file}"
+          done
           # Ship the currently deployed (fresh) picks instead of the stale
           # copy committed in git.
           curl -sf --retry 3 --max-time 60 \
             https://heywhatson.tv/data/editors-picks.json -o web/data/editors-picks.json
+          curl -sf --retry 3 --max-time 60 \
+            https://heywhatson.tv/data/live-sports.json -o web/data/live-sports.json || rm -f web/data/live-sports.json
           ls -la web/data web/data/uhf
 
       - name: Render picks and series pages
