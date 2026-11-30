@@ -6,6 +6,9 @@
     <title>Support &amp; FAQ — What's On Live / heywhatson.tv</title>
     <meta name="description" content="Setup guide and support for What's On Live on iPhone, iPad, and Apple TV." />
     <link rel="preload" href="../fonts/InterVariable.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="icon" type="image/png" href="../images/favicon-64.png" />
+    <link rel="apple-touch-icon" href="../images/app-icon.png" />
+    <meta property="og:image" content="https://heywhatson.tv/images/app-icon.png" />
     <style>
       @font-face {
         font-family: "InterVariable";
@@ -17,7 +20,6 @@
       :root {
         color-scheme: dark;
         --bg: #090b14;
-        --surface: #121626;
         --border: rgba(255, 255, 255, 0.09);
         --text: #eef2ff;
         --muted: #9aa6c4;
@@ -58,6 +60,37 @@
       }
       a { color: var(--accent); text-decoration: none; }
       a:hover { text-decoration: underline; }
+      .app-hero {
+        display: flex;
+        align-items: center;
+        gap: 18px;
+        margin-bottom: 36px;
+      }
+      .app-icon {
+        width: 68px;
+        height: 68px;
+        border-radius: 16px;
+        border: 1px solid rgba(255, 255, 255, 0.14);
+        box-shadow: 0 12px 28px rgba(0, 0, 0, 0.45), 0 0 24px rgba(99, 102, 241, 0.22);
+        flex-shrink: 0;
+        display: block;
+      }
+      .app-hero-text h1 {
+        margin: 0 0 6px;
+      }
+      .app-hero-text .lead {
+        margin: 0;
+      }
+      @media (max-width: 520px) {
+        .app-hero {
+          gap: 14px;
+        }
+        .app-icon {
+          width: 56px;
+          height: 56px;
+          border-radius: 13px;
+        }
+      }
       h1 {
         font-size: clamp(1.75rem, 3vw, 2.25rem);
         margin: 0 0 8px;
@@ -69,11 +102,7 @@
         margin: 0 0 28px;
       }
       section {
-        background: var(--surface);
-        border: 1px solid var(--border);
-        border-radius: 14px;
-        padding: 22px 24px;
-        margin-bottom: 16px;
+        margin-bottom: 28px;
       }
       h2 {
         font-size: 1.08rem;
@@ -89,7 +118,9 @@
       ul, ol { padding-left: 20px; }
       li + li { margin-top: 6px; }
       footer {
-        margin-top: 32px;
+        margin-top: 40px;
+        padding-top: 20px;
+        border-top: 1px solid var(--border);
         font-size: 0.88rem;
         color: var(--muted);
       }
@@ -106,8 +137,13 @@
       </header>
 
       <main>
-        <h1>What's On Live — Support &amp; FAQ</h1>
-        <p class="lead">Setup and playback guide for iPhone, iPad, and Apple TV.</p>
+        <div class="app-hero">
+          <img class="app-icon" src="../images/app-icon.png" alt="What's On Live app icon" width="68" height="68" />
+          <div class="app-hero-text">
+            <h1>What's On Live — Support &amp; FAQ</h1>
+            <p class="lead">Setup and playback guide for iPhone, iPad, and Apple TV.</p>
+          </div>
+        </div>
 
         <section>
           <h2>Getting Started</h2>
