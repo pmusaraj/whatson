@@ -170,6 +170,7 @@ def main() -> int:
     if args.dry_run:
         if not args.countries:
             print("$ python3 scripts/build_mls_apple_xmltv.py")
+        print(f"$ python3 scripts/grab_soccer_schedule.py --start-date {start_date} --days {DAYS_TO_GRAB + 1}")
         print("$ python3 scripts/build_web_data.py")
         print("$ python3 scripts/build_live_sports.py")
         if not args.skip_editor_picks:
@@ -185,6 +186,14 @@ def main() -> int:
             print(f"FAILED exit {error.returncode}: build_mls_apple_xmltv.py; using previous MLS Apple snapshot if present", flush=True)
         except Exception as error:
             print(f"FAILED: build_mls_apple_xmltv.py: {error}; using previous MLS Apple snapshot if present", flush=True)
+
+    try:
+        run(
+            ["python3", "scripts/grab_soccer_schedule.py", "--start-date", start_date, "--days", str(DAYS_TO_GRAB + 1)],
+            timeout=60,
+        )
+    except (subprocess.CalledProcessError, subprocess.TimeoutExpired, Exception) as error:
+        print(f"FAILED: grab_soccer_schedule.py: {error}; using previous soccer schedule snapshot if present", flush=True)
 
     run(["python3", "scripts/build_web_data.py"])
     run(["python3", "scripts/build_live_sports.py"])

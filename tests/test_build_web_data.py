@@ -1,4 +1,5 @@
 import importlib.util
+import json
 import tempfile
 import unittest
 from datetime import datetime, timezone
@@ -334,6 +335,7 @@ class BuildWebDataTest(unittest.TestCase):
 
         for title, subtitle in [
             ("PL: Man United v Brentford Hlts", None),
+            ("PL: Brighton v Newcastle Higlights", None),
             ("PL Greatest Games", "West Ham v Man Utd 2011"),
             ("EFL Cup Retro", "Chelsea v Tottenham Hotspur: 2015 Final"),
             ("TNT Sports Reload", "Episode 46"),
@@ -344,6 +346,156 @@ class BuildWebDataTest(unittest.TestCase):
         ]:
             with self.subTest(title=title):
                 self.assertTrue(build_web_data.infer_is_replay(title, subtitle, None, ["Sports"], False))
+
+    def test_soccer_schedule_marks_unscheduled_or_delayed_football_as_rebroadcast(self):
+        self.assertEqual(
+            build_web_data.infer_sport_type("Hóquei Fem.: Benfica x Telecable HC - WSE Champions League", None, []),
+            "Hockey",
+        )
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            schedule_path = root / "soccer-schedule.json"
+            schedule_path.write_text(
+                json.dumps(
+                    {
+                        "generatedAt": "2026-11-29T10:00:00Z",
+                        "source": "espn-soccer-all-scoreboard",
+                        "window": {"startDate": "2026-11-29", "endDate": "2026-11-30"},
+                        "fixtures": [
+                            {
+                                "id": "fx1",
+                                "kickoffAt": "2026-11-29T16:30:00Z",
+                                "seasonSlug": "2026-27-english-premier-league",
+                                "home": "Arsenal",
+                                "away": "Manchester City",
+                                "homeShort": "Arsenal",
+                                "awayShort": "Man City",
+                            },
+                            {
+                                "id": "fx2",
+                                "kickoffAt": "2026-11-29T20:00:00Z",
+                                "seasonSlug": "2026-27-laliga",
+                                "home": "Real Sociedad",
+                                "away": "Sevilla",
+                            },
+                            {
+                                "id": "fx3",
+                                "kickoffAt": "2026-11-29T20:30:00Z",
+                                "seasonSlug": "2026-27-portuguese-primeira-liga",
+                                "home": "FC Porto",
+                                "away": "Sporting CP",
+                                "homeShort": "FC Porto",
+                                "awayShort": "Sporting",
+                            },
+                            {
+                                "id": "fx4",
+                                "kickoffAt": "2026-11-30T20:15:00Z",
+                                "seasonSlug": "2026-27-portuguese-primeira-liga",
+                                "home": "Benfica",
+                                "away": "FC Famalicao",
+                            },
+                            {
+                                "id": "fx5",
+                                "kickoffAt": "2026-11-30T19:45:00Z",
+                                "seasonSlug": "regular-season",
+                                "home": "Oxford United",
+                                "away": "Sheffield Wednesday",
+                                "homeShort": "Oxford Utd",
+                                "awayShort": "Sheffield Wed",
+                            },
+                        ],
+                    }
+                ),
+                encoding="utf-8",
+            )
+            schedule = build_web_data.load_soccer_schedule(schedule_path)
+            assert schedule is not None
+
+            guide = root / "guide.xml"
+            guide.write_text(
+                """<?xml version="1.0" encoding="UTF-8"?>
+<tv>
+  <channel id="SkySportsMainEvent.uk"><display-name>Sky Sports Main Event</display-name></channel>
+  <channel id="SkySportsPremierLeague.uk"><display-name>Sky Sports Premier League</display-name></channel>
+  <channel id="beINSports1.fr"><display-name>beIN SPORTS 1</display-name></channel>
+  <programme start="20261129153000 +0000" stop="20261129163000 +0000" channel="SkySportsMainEvent.uk">
+    <title>Arsenal v Manchester City</title><category>Football</category>
+  </programme>
+  <programme start="20261129163000 +0000" stop="20261129183000 +0000" channel="SkySportsMainEvent.uk">
+    <title>Live PL: Arsenal v Manchester City</title><category>Football</category>
+  </programme>
+  <programme start="20261129233000 +0000" stop="20261130003000 +0000" channel="SkySportsMainEvent.uk">
+    <title>PL: Arsenal v Manchester City Hlts</title><category>Football</category>
+  </programme>
+  <programme start="20261129195000 +0000" stop="20261129220000 +0000" channel="SkySportsPremierLeague.uk">
+    <title>La Liga EA Sports 2026-27 - Real Sociedad x Sevilha</title><category>Football</category>
+  </programme>
+  <programme start="20261129203000 +0000" stop="20261129223000 +0000" channel="beINSports1.fr">
+    <title>FC Porto / Sporting Club Portugal</title><category>Football</category>
+  </programme>
+  <programme start="20261129213000 +0000" stop="20261129233000 +0000" channel="SkySportsMainEvent.uk">
+    <title>Premier League 26/27 - Arsenal x Man. City</title><category>Football</category>
+  </programme>
+  <programme start="20261130100000 +0000" stop="20261130120000 +0000" channel="SkySportsMainEvent.uk">
+    <title>UEFA Champions League 26/27 - Arsenal x B. Dortmund</title><category>Football</category>
+  </programme>
+  <programme start="20261130201500 +0000" stop="20261130221500 +0000" channel="beINSports1.fr">
+    <title>Benfica Lisbonne / Famalicao</title><category>Football</category>
+  </programme>
+  <programme start="20261130193500 +0000" stop="20261130220000 +0000" channel="SkySportsPremierLeague.uk">
+    <title>Live EFL: Oxford Utd v Sheff Weds</title><category>Football</category>
+  </programme>
+  <programme start="20261130203000 +0000" stop="20261130223000 +0000" channel="SkySportsMainEvent.uk">
+    <title>Rugby: Racing 92 / Pau</title><category>Rugby</category>
+  </programme>
+  <programme start="20261201120000 +0000" stop="20261201140000 +0000" channel="SkySportsMainEvent.uk">
+    <title>Chelsea v Liverpool</title><category>Football</category>
+  </programme>
+</tv>
+""",
+                encoding="utf-8",
+            )
+            now = datetime(2026, 11, 29, 15, 0, tzinfo=timezone.utc)
+            payload_with_sched = build_web_data.build_country_payload(
+                "UK",
+                [build_web_data.LocalGuide(guide, "Test", "test")],
+                root,
+                now,
+                premium_sports_only=True,
+                soccer_schedule=schedule,
+            )
+            by_title = {
+                p["title"]: p
+                for ch in payload_with_sched["channels"]
+                for p in ch["programs"]
+            }
+
+            # Pre-match ending right at kickoff -> marked rebroadcast
+            self.assertTrue(by_title["Arsenal v Manchester City"]["isReplay"])
+            self.assertFalse(by_title["Arsenal v Manchester City"]["isLive"])
+            # Real live kickoffs (including cross-language names and UK abbreviations) -> live
+            for live_title in (
+                "Live PL: Arsenal v Manchester City",
+                "La Liga EA Sports 2026-27 - Real Sociedad x Sevilha",
+                "FC Porto / Sporting Club Portugal",
+                "Benfica Lisbonne / Famalicao",
+                "Live EFL: Oxford Utd v Sheff Weds",
+            ):
+                self.assertTrue(by_title[live_title]["isLive"], live_title)
+                self.assertFalse(by_title[live_title]["isReplay"], live_title)
+            # Highlights near kickoff stay replay
+            self.assertTrue(by_title["PL: Arsenal v Manchester City Hlts"]["isReplay"])
+            # Delayed replay (+5h) & unscheduled UCL fixture -> marked rebroadcast
+            self.assertTrue(by_title["Premier League 26/27 - Arsenal x Man. City"]["isReplay"])
+            self.assertFalse(by_title["Premier League 26/27 - Arsenal x Man. City"]["isLive"])
+            self.assertTrue(by_title["UEFA Champions League 26/27 - Arsenal x B. Dortmund"]["isReplay"])
+            self.assertFalse(by_title["UEFA Champions League 26/27 - Arsenal x B. Dortmund"]["isLive"])
+            # Non-football sport stays untouched (live)
+            self.assertTrue(by_title["Rugby: Racing 92 / Pau"]["isLive"])
+            self.assertFalse(by_title["Rugby: Racing 92 / Pau"]["isReplay"])
+            # Beyond schedule window -> unaffected (live)
+            self.assertTrue(by_title["Chelsea v Liverpool"]["isLive"])
+            self.assertFalse(by_title["Chelsea v Liverpool"]["isReplay"])
 
 
 if __name__ == "__main__":

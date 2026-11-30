@@ -42,16 +42,19 @@ class CountryFeedFixesTest(unittest.TestCase):
                   patch('sys.argv', ['refresh_epg.py', '--countries', 'FR', 'IT', '--skip-editor-picks'])):
                 self.assertEqual(refresh_epg.main(), 0)
             grabs = [call for call in run.call_args_list if 'timeout' in call.kwargs]
-            self.assertEqual(len(grabs), 3)
+            self.assertEqual(len(grabs), 4)
             self.assertEqual(grabs[0].args[0][:2], ['python3', 'scripts/grab_sfr_epg.py'])
             self.assertEqual(grabs[1].kwargs['timeout'], 480)
             for grab in grabs:
                 command = grab.args[0]
-                if grab.args[0][:2] == ['python3', 'scripts/grab_superguida_epg.py']:
+                if command[:2] == ['python3', 'scripts/grab_superguida_epg.py']:
                     self.assertEqual(command[command.index('--days') + 1], '3')
+                elif command[:2] == ['python3', 'scripts/grab_soccer_schedule.py']:
+                    self.assertEqual(command[command.index('--days') + 1], '5')
                 else:
                     self.assertEqual(command[command.index('--days') + 1], '4')
             self.assertEqual(grabs[2].args[0][:2], ['python3', 'scripts/grab_superguida_epg.py'])
+            self.assertEqual(grabs[3].args[0][:2], ['python3', 'scripts/grab_soccer_schedule.py'])
             self.assertFalse(any('scripts/build_editor_picks.py' in call.args[0] for call in run.call_args_list))
 
     def test_fr_and_uk_refresh_runs_python_grabbers_without_epg_dir(self):
@@ -71,5 +74,6 @@ class CountryFeedFixesTest(unittest.TestCase):
                     ['python3', 'scripts/grab_sky_uk_epg.py'],
                     ['python3', 'scripts/grab_virgin_epg.py'],
                     ['python3', 'scripts/grab_canalplus_epg.py'],
+                    ['python3', 'scripts/grab_soccer_schedule.py'],
                 ],
             )

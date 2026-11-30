@@ -3,12 +3,13 @@
 
 from __future__ import annotations
 
+import difflib
 import json
 import re
 import sys
 import unicodedata
 import urllib.request
-from datetime import datetime, timedelta, timezone
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 from typing import NamedTuple
 from xml.etree import ElementTree as ET
@@ -20,6 +21,7 @@ except ModuleNotFoundError:
 
 ROOT = Path(__file__).resolve().parents[1]
 NORMALIZED_DIR = ROOT / "data" / "normalized"
+SOCCER_SCHEDULE_PATH = NORMALIZED_DIR / "soccer-schedule.json"
 WEB_DATA_DIR = ROOT / "web" / "data"
 
 COUNTRY_NAMES = {
@@ -76,7 +78,7 @@ _NON_SPORTS_CHANNEL_RE = re.compile(
 )
 
 REPLAY_OR_SHOULDER_RE = re.compile(
-    r"\b(replay|reprise|replica|repetici[oó]n|rediffusion|highlights?|hlts|resumen|magazine|news|noticias|"
+    r"\b(replay|reprise|replica|repetici[oó]n|rediffusion|high?lights?|hlts|resumen|magazine|news|noticias|"
     r"classic|archive|studio|preview|postgame|pregame|interview|tekrar|compact|rewind|"
     r"greatest(?:\s+games)?|retro|reload|best of|"
     r"pel[ií]cula|documentary|documentaire|documental|onboards|the big interview|films presents|voyages)\b",
@@ -128,12 +130,16 @@ DOCUMENTARY_OR_SERIES_CATEGORY_RE = re.compile(
 
 WRAPPER_PREFIX_RE = re.compile(
     r"^(?:"
-    r"live\s+(?:pl|efl|spfl|nfl|nba|nhl|laliga|top\s*14|snf|mnf|fnf|super\s*sunday|scottish\s*premiership|bundesliga|serie a|ligue 1)\s*(?:[:\-–—|]+\s*|\s+)|"
+    r"live\s+(?:pl|efl|spfl|nfl|nba|nhl|laliga|top\s*14|snf|mnf|fnf|super\s*sunday|scottish\s*premiership|bundesliga|serie a|ligue 1|argentine\s+primera)\s*(?:[:\-–—|]+\s*|\s+)|"
     r"live\s+[a-z0-9+.-]{2,12}\s*:\s*|"
     r"(?:(?:1st|2nd|3rd|4th|5th)\s+(?:test|t20|odi)(?:,\s*day\s*\d+)?|ufc\s+fight\s+night|scottish\s+premiership\s+football)\s*[:\-–—|]+\s*|"
     r"(?:live|en direct|en directo|en vivo|ao vivo|em direto|directo|direto|diretta|canl[ıi]|"
-    r"premier league|pl|efl|spfl|snf|mnf|fnf|la\s*liga(?:\s*ea sports)?|serie a|ligue 1|bundesliga|champions league|"
-    r"europa league|conference league|mls|nba|nhl|nfl|mlb|ufc|tennis|golf|rugby|top\s*14|boxing|f1|formula 1)"
+    r"football|pl\s+match|premier league(?:\s*2)?|pl|efl(?:\s+cup)?|fa\s+cup|spfl|snf|mnf|fnf|"
+    r"la\s*liga(?:\s*(?:ea\s+sports|hypermotion))?|serie a|ligue\s+[12](?:\s+mcdonald'?s)?|"
+    r"(?:2\.\s*)?bundesliga|eredivisie|(?:uefa\s+)?(?:champions|europa|conference)\s+league(?:\s+football)?|"
+    r"brasileiro\s+serie\s+a|argentine\s+primera|liga\s+profesional\s+de\s+f[uú]tbol|"
+    r"league\s+phase|quarter[- ]?finals?|semi[- ]?finals?|round\s+of\s+\d+|\d+e\s+journ[eé]e|matchday\s+\d+|"
+    r"mls|nba|nhl|nfl|mlb|ufc|tennis|golf|rugby|top\s*14|boxing|f1|formula 1)"
     r"(?:\s+\d{2,4}(?:\s*[/-]\s*\d{2,4})?)?"
     r"\s*[:\-–—|]+\s*"
     r")",
@@ -141,9 +147,11 @@ WRAPPER_PREFIX_RE = re.compile(
 )
 
 WRAPPER_SUFFIX_RE = re.compile(
-    r"\s*(?:\((?:live|direto|en direct|en directo|ao vivo|diretta|replay)\)|"
-    r"[—–\-|]\s*(?:premier league|la\s*liga|serie a|ligue 1|bundesliga|champions league|"
-    r"europa league|mls|nba|nhl|nfl|mlb|live|direto)(?:\s+\d{2,4}(?:\s*[/-]\s*\d{2,4})?)?)$",
+    r"\s*(?:\((?:live|direto|ao\s+vivo|en\s+vivo|en\s+direct|en\s+directo|diretta|replay)\)|"
+    r"[:—–\-|]\s*(?:premier league|la\s*liga(?:\s*(?:ea\s+sports|hypermotion))?|serie a|ligue\s+[12]|"
+    r"(?:2\.\s*)?bundesliga|eredivisie|(?:uefa\s+)?(?:champions|europa|conference)\s+league|"
+    r"women'?s\s+european\s+qualifier|"
+    r"mls|nba|nhl|nfl|mlb|live|direto)(?:\s+\d{2,4}(?:\s*[/-]\s*\d{2,4})?)?)$",
     re.I,
 )
 
@@ -202,6 +210,41 @@ _TEAM_ALIASES = {
     "ca osasuna": "osasuna",
     "asm clermont": "clermont",
     "clermont auvergne": "clermont",
+    "sevilha": "sevilla",
+    "sporting club portugal": "sporting cp",
+    "sporting portugal": "sporting cp",
+    "benfica lisbonne": "benfica",
+    "sl benfica": "benfica",
+    "slb": "benfica",
+    "sporting braga": "braga",
+    "sc braga": "braga",
+    "estugarda": "stuttgart",
+    "b munique": "bayern munich",
+    "bayern munique": "bayern munich",
+    "napoles": "napoli",
+    "at madrid": "atletico madrid",
+    "b dortmund": "borussia dortmund",
+    "e frankfurt": "eintracht frankfurt",
+    "hamburgo sv": "hamburger sv",
+    "hamburg sv": "hamburger sv",
+    "celta de vigo ii": "celta fortuna",
+    "rc celta fortuna": "celta fortuna",
+    "m boro": "middlesbrough",
+    "preston ne": "preston north end",
+    "slavia praga": "slavia praha",
+    "internazionale": "inter milan",
+    "inter": "inter milan",
+    "milan": "ac milan",
+    "roma": "as roma",
+    "coventry": "coventry city",
+    "sheff wed": "sheffield wednesday",
+    "sheff weds": "sheffield wednesday",
+    "sheffield wed": "sheffield wednesday",
+    "sheff utd": "sheffield united",
+    "oxford utd": "oxford united",
+    "west brom": "west bromwich albion",
+    "wba": "west bromwich albion",
+    "qpr": "queens park rangers",
 }
 
 _US_PRO_NICKNAME_ALIASES = {
@@ -614,8 +657,8 @@ def infer_sport_type(
         ("Watersports", r"\bvoile\b|\bsail\s*gp\b|sports nautiques|watersports"),
         ("Formula 1", r"formule 1|formula 1|\bf1\b|auto racing|automobilisme"),
         ("American Football", r"football am[eé]ricain|\bnfl\b|super bowl|ncaa.*football|\bredzone\b"),
+        ("Hockey", r"hockey|h[oó]quei|\bnhl\b|wse champions league"),
         ("Football", r"\bfootball\b|f[uú]tbol|\bsoccer\b|\bmls\b|premier league|\blive\s+pl\b|^pl\s*:|super sunday|\bsnf\b|\bmnf\b|\bfnf\b|laliga|liga de campeones|champions league|europa league|conference league|ligue 1|ligue 2|bundesliga|serie a|\befl\b|\bspfl\b|scottish premiership|arkema premi[eè]re ligue|s[uü]per lig|eredivisie|fa cup|carabao cup|coupe de france|\bchampionship\s*-\s*\d+e\s*journ[eé]e"),
-        ("Hockey", r"hockey|\bnhl\b"),
         ("Tennis", r"tennis|open de madrid|madrid open|roland[- ]garros|wimbledon|coupe davis|davis cup|\batp\b|\bwta\b"),
         ("Baseball", r"baseball|\bmlb\b"),
         ("Basketball", r"basket-?ball|\bnba\b|betclic [eé]lite|euroleague"),
@@ -1191,6 +1234,158 @@ def ingest_remote_guide(
     return guide.url
 
 
+_SOCCER_CLUB_STOP_WORDS = {
+    "fc", "cf", "sc", "ac", "as", "rc", "sv", "vfb", "vfl", "rb", "tsg", "fsv",
+    "fk", "sk", "bk", "ik", "if", "nk", "hc", "cd", "ud", "sd", "ca", "ec", "se",
+    "sl", "slb", "ss", "us", "ogc", "osc", "aj", "sm", "stade", "olympique",
+    "club", "clube", "sporting", "athletic", "atletico", "real", "deportivo",
+    "united", "utd", "city", "town", "rovers", "wanderers", "albion", "hotspur",
+    "de", "la", "le", "les", "du", "del", "el", "los", "las", "da", "do", "dos",
+    "04", "05", "96", "98", "1899", "1909", "1", "ii", "b", "cp", "lp",
+    "esporte", "futebol", "football", "calcio", "lisbonne", "amsterdam", "rotterdam", "eindhoven",
+}
+
+
+def _soccer_core_tokens(norm: str) -> list[str]:
+    tokens = [tok for tok in norm.split() if tok and tok not in _SOCCER_CLUB_STOP_WORDS and len(tok) > 1]
+    return tokens or norm.split()
+
+
+def _soccer_teams_match(epg_side: str, fixture_variants: list[str]) -> bool:
+    epg_norm = _normalize_team_side(epg_side)
+    if not epg_norm:
+        return False
+    epg_tokens = _soccer_core_tokens(epg_norm)
+    epg_core = " ".join(epg_tokens)
+    epg_set = set(epg_tokens)
+
+    for variant in fixture_variants:
+        v_norm = _normalize_team_side(variant)
+        if not v_norm:
+            continue
+        if epg_norm == v_norm:
+            return True
+        v_tokens = _soccer_core_tokens(v_norm)
+        v_core = " ".join(v_tokens)
+        if not epg_core or not v_core:
+            continue
+        if epg_core == v_core:
+            return True
+        if len(epg_core) >= 4 and len(v_core) >= 4 and (epg_core in v_core or v_core in epg_core):
+            return True
+        v_set = set(v_tokens)
+        if epg_set and v_set and (epg_set <= v_set or v_set <= epg_set):
+            if any(len(token) >= 4 for token in (epg_set & v_set)):
+                return True
+        if len(epg_core) >= 5 and len(v_core) >= 5 and difflib.SequenceMatcher(None, epg_core, v_core).ratio() >= 0.84:
+            return True
+    return False
+
+
+def _fixture_variants(fixture: dict, prefix: str) -> list[str]:
+    raw = [fixture.get(prefix), fixture.get(f"{prefix}Short"), fixture.get(f"{prefix}Name")]
+    seen: set[str] = set()
+    variants: list[str] = []
+    for item in raw:
+        value = str(item or "").strip()
+        if value and value not in seen:
+            seen.add(value)
+            variants.append(value)
+    return variants
+
+
+def load_soccer_schedule(path: Path = SOCCER_SCHEDULE_PATH) -> dict | None:
+    if not path.exists():
+        return None
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return None
+    if not isinstance(data, dict):
+        return None
+    window = data.get("window") or {}
+    try:
+        start_date = date.fromisoformat(str(window.get("startDate") or ""))
+        end_date = date.fromisoformat(str(window.get("endDate") or ""))
+    except ValueError:
+        return None
+
+    parsed_fixtures = []
+    for fixture in data.get("fixtures") or []:
+        if not isinstance(fixture, dict) or not fixture.get("kickoffAt"):
+            continue
+        home_variants = _fixture_variants(fixture, "home")
+        away_variants = _fixture_variants(fixture, "away")
+        if not home_variants or not away_variants:
+            continue
+        parsed_fixtures.append(
+            {
+                "kickoff": parse_iso_time(fixture["kickoffAt"]),
+                "homeVariants": home_variants,
+                "awayVariants": away_variants,
+                "seasonSlug": str(fixture.get("seasonSlug") or "").strip(),
+            }
+        )
+    if not parsed_fixtures:
+        return None
+    return {"startDate": start_date, "endDate": end_date, "fixtures": parsed_fixtures}
+
+
+def matches_soccer_schedule(program: dict, soccer_schedule: dict) -> bool | None:
+    """Return True if a Football matchup fits a real scheduled kickoff window, False if not, or None if out of scope."""
+    if program.get("sportType") != "Football":
+        return None
+    if program.get("isReplay"):
+        return None
+    matchup_key = program.get("matchupKey")
+    if not matchup_key:
+        return None
+    lowered_cats = {str(category).lower() for category in (program.get("categories") or [])}
+    if {"mls", "apple tv"} <= lowered_cats:
+        return None
+    parts = matchup_key.split("|")
+    if len(parts) != 2:
+        return None
+    start_date = soccer_schedule.get("startDate")
+    end_date = soccer_schedule.get("endDate")
+    if not (isinstance(start_date, date) and isinstance(end_date, date)):
+        return None
+
+    start_dt = parse_iso_time(program["startAt"])
+    end_dt = parse_iso_time(program["endAt"])
+    if start_dt.date() < start_date or start_dt.date() > end_date:
+        return None
+
+    left, right = parts[0], parts[1]
+    for fixture in soccer_schedule.get("fixtures") or []:
+        kickoff = fixture["kickoff"]
+        delta_minutes = (start_dt - kickoff).total_seconds() / 60.0
+        if not (-95 <= delta_minutes <= 25):
+            continue
+        if (end_dt - kickoff).total_seconds() < 45 * 60:
+            continue
+        home_variants = fixture["homeVariants"]
+        away_variants = fixture["awayVariants"]
+        if (
+            (_soccer_teams_match(left, home_variants) and _soccer_teams_match(right, away_variants))
+            or (_soccer_teams_match(left, away_variants) and _soccer_teams_match(right, home_variants))
+        ):
+            return True
+    return False
+
+
+def apply_soccer_schedule_filter(program: dict, soccer_schedule: dict | None) -> None:
+    if not soccer_schedule:
+        return
+    verdict = matches_soccer_schedule(program, soccer_schedule)
+    if verdict is True:
+        program["isLive"] = True
+        program["isReplay"] = False
+    elif verdict is False:
+        program["isReplay"] = True
+        program["isLive"] = False
+
+
 def build_country_payload(
     country_code: str,
     guides: list[LocalGuide | RemoteGuide],
@@ -1198,6 +1393,7 @@ def build_country_payload(
     now: datetime,
     premium_sports_only: bool = False,
     premium_sports_ids: set[str] | None = None,
+    soccer_schedule: dict | None = None,
 ) -> dict:
     channels = {}
     programs_by_channel = {}
@@ -1216,6 +1412,11 @@ def build_country_payload(
             )
         if source:
             source_guides.append(source)
+
+    if soccer_schedule:
+        for channel_programs in programs_by_channel.values():
+            for program in channel_programs:
+                apply_soccer_schedule_filter(program, soccer_schedule)
 
     rows = []
     for channel_id, channel in channels.items():
@@ -1263,10 +1464,18 @@ def main() -> int:
     now = datetime.now(timezone.utc)
     WEB_DATA_DIR.mkdir(parents=True, exist_ok=True)
     premium_sports_ids = premium_sports_channel_ids_by_country()
+    soccer_schedule = load_soccer_schedule(SOCCER_SCHEDULE_PATH)
 
     index = []
     for country_code, guides in GUIDES.items():
-        payload = build_country_payload(country_code, guides, ROOT, now, premium_sports_ids=premium_sports_ids[country_code])
+        payload = build_country_payload(
+            country_code,
+            guides,
+            ROOT,
+            now,
+            premium_sports_ids=premium_sports_ids[country_code],
+            soccer_schedule=soccer_schedule,
+        )
         out = WEB_DATA_DIR / f"{country_code}.json"
         write_json(out, payload)
 
@@ -1277,6 +1486,7 @@ def main() -> int:
             now,
             premium_sports_only=True,
             premium_sports_ids=premium_sports_ids[country_code],
+            soccer_schedule=soccer_schedule,
         )
         premium_out = WEB_DATA_DIR / f"premium-{country_code}.json"
         write_json(premium_out, premium_payload)

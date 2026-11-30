@@ -1,0 +1,129 @@
+from datetime import date, datetime, timezone
+import unittest
+
+from scripts.grab_soccer_schedule import build_schedule_payload, parse_fixtures
+
+
+class GrabSoccerScheduleTest(unittest.TestCase):
+    def test_parses_orders_home_away_deduplicates_and_formats_window(self):
+        pages = [
+            {
+                "events": [
+                    {
+                        "id": "1002",
+                        "date": "2026-11-29T16:30Z",
+                        "season": {"slug": "2026-27-english-premier-league"},
+                        "competitions": [
+                            {
+                                "competitors": [
+                                    {
+                                        "homeAway": "away",
+                                        "team": {
+                                            "displayName": "Manchester City",
+                                            "shortDisplayName": "Man City",
+                                            "name": "Manchester City",
+                                        },
+                                    },
+                                    {
+                                        "homeAway": "home",
+                                        "team": {
+                                            "displayName": "Arsenal",
+                                            "shortDisplayName": "Arsenal",
+                                            "name": "Arsenal",
+                                        },
+                                    },
+                                ]
+                            }
+                        ],
+                    },
+                    {
+                        "id": "invalid-no-teams",
+                        "date": "2026-11-29T12:00Z",
+                        "competitions": [{"competitors": []}],
+                    },
+                ]
+            },
+            {
+                "events": [
+                    {
+                        "id": "1002",
+                        "date": "2026-11-29T16:30:00Z",
+                        "season": {"slug": "2026-27-english-premier-league"},
+                        "competitions": [
+                            {
+                                "competitors": [
+                                    {
+                                        "homeAway": "home",
+                                        "team": {
+                                            "displayName": "Arsenal",
+                                            "shortDisplayName": "Arsenal",
+                                            "name": "Arsenal",
+                                        },
+                                    },
+                                    {
+                                        "homeAway": "away",
+                                        "team": {
+                                            "displayName": "Manchester City",
+                                            "shortDisplayName": "Man City",
+                                            "name": "Manchester City",
+                                        },
+                                    },
+                                ]
+                            }
+                        ],
+                    },
+                    {
+                        "id": "1001",
+                        "date": "2026-11-28T20:00Z",
+                        "season": {"slug": "2026-27-portuguese-primeira-liga"},
+                        "competitions": [
+                            {
+                                "competitors": [
+                                    {
+                                        "homeAway": "home",
+                                        "team": {
+                                            "displayName": "FC Porto",
+                                            "shortDisplayName": "FC Porto",
+                                            "name": "FC Porto",
+                                        },
+                                    },
+                                    {
+                                        "homeAway": "away",
+                                        "team": {
+                                            "displayName": "Sporting CP",
+                                            "shortDisplayName": "Sporting",
+                                            "name": "Sporting CP",
+                                        },
+                                    },
+                                ]
+                            }
+                        ],
+                    },
+                ]
+            },
+        ]
+
+        fixtures = parse_fixtures(pages)
+        self.assertEqual([f["id"] for f in fixtures], ["1001", "1002"])
+        self.assertEqual(fixtures[1]["home"], "Arsenal")
+        self.assertEqual(fixtures[1]["away"], "Manchester City")
+        self.assertEqual(fixtures[1]["awayShort"], "Man City")
+        self.assertEqual(fixtures[1]["kickoffAt"], "2026-11-29T16:30:00Z")
+
+        payload = build_schedule_payload(
+            pages,
+            start_date=date(2026, 11, 28),
+            days=5,
+            now=datetime(2026, 11, 29, 10, 0, tzinfo=timezone.utc),
+        )
+        self.assertEqual(payload["source"], "espn-soccer-all-scoreboard")
+        self.assertEqual(payload["window"], {"startDate": "2026-11-28", "endDate": "2026-12-02"})
+        self.assertEqual(payload["fixtureCount"], 2)
+
+    def test_raises_when_all_pages_have_no_fixtures(self):
+        with self.assertRaises(ValueError):
+            parse_fixtures([{"events": []}, {}])
+
+
+if __name__ == "__main__":
+    unittest.main()
