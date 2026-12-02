@@ -27,7 +27,7 @@ MAX_RESPONSE_BYTES = 524_288
 OPENCODE_GO_NO_TEMPERATURE = frozenset({"claude-haiku-5-5"})
 PICK_LIMIT = 30
 CANDIDATES_PER_COUNTRY = 10
-LOOKAHEAD_HOURS = 48
+LOOKAHEAD_HOURS = 60
 SIMULCAST_WINDOW = timedelta(minutes=90)
 EXCLUDED = re.compile(
     r"\b(replay|reprise|replica|repeticion|rediffusion|highlights?|hlts|resumen|magazine|news|noticias|"
@@ -251,7 +251,7 @@ def collect_candidates(data_dir=WEB_DATA_DIR, now=None, *, broad=False):
     for candidate in ordered:
         if not broad:
             start, end = parse_time(candidate["startAt"]), parse_time(candidate["endAt"])
-            # UTC calendar days, including any partial third day in the rolling 48h.
+            # UTC calendar days across the rolling 60h horizon (including partial boundary days).
             # An in-progress broadcast that began yesterday uses today's allowance.
             day = max(start.date(), now.astimezone(timezone.utc).date())
             bucket = (candidate["country"], day)
@@ -446,6 +446,7 @@ def select_with_opencode_go(candidates, api_key, opener=urllib.request.urlopen, 
     prompt = (
         f"Select up to {PICK_LIMIT} timely, globally noteworthy television highlights airing now or in the next {LOOKAHEAD_HOURS} hours. "
         "Include more worthwhile events when available, without padding the list with weak picks. "
+        "Spread selections across the full window—including marquee fixtures 24 to 60 hours ahead—rather than spending all picks on today alone. "
         "Consider the supplied global list across all countries; do not enforce country quotas. "
         "Select only genuinely live sports events; exclude series, films, and documentaries for now. "
         "Exclude second-tier and lower-division leagues in every country. "

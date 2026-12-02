@@ -17,11 +17,12 @@ class BuildEditorPicksTest(unittest.TestCase):
     def setUp(self):
         self.now = datetime(2026, 9, 4, 12, tzinfo=timezone.utc)
 
-    def test_48_hour_lookahead_boundary(self):
-        for offset, expected in [(timedelta(hours=32), True),
-                                 (timedelta(hours=48, seconds=-1), True),
-                                 (timedelta(hours=48), False),
-                                 (timedelta(hours=49), False)]:
+    def test_60_hour_lookahead_boundary(self):
+        for offset, expected in [(timedelta(hours=36), True),
+                                 (timedelta(hours=48), True),
+                                 (timedelta(hours=60, seconds=-1), True),
+                                 (timedelta(hours=60), False),
+                                 (timedelta(hours=61), False)]:
             with self.subTest(offset=offset):
                 start = self.now + offset
                 program = self.program("Live: Team A vs Team B", start.isoformat(),
@@ -234,8 +235,8 @@ class BuildEditorPicksTest(unittest.TestCase):
             ("ongoing", "2026-09-18T23:00:00Z", "2026-09-19T13:00:00Z"),
             ("today", "2026-09-20T00:30:00+02:00", "2026-09-20T01:30:00+02:00"),
             ("tomorrow", "2026-09-19T23:30:00-02:00", "2026-09-20T01:30:00-02:00"),
-            ("third", "2026-09-21T11:00:00Z", "2026-09-21T13:00:00Z"),
-            ("outside", "2026-09-21T12:00:00Z", "2026-09-21T14:00:00Z"),
+            ("third", "2026-09-21T23:00:00Z", "2026-09-22T01:00:00Z"),
+            ("outside", "2026-09-22T00:00:00Z", "2026-09-22T02:00:00Z"),
         ]
         channels = [{"id": name, "name": name, "programs": [
             self.program(f"Live: Premier League: {name} vs Opponent", start, end)]}
@@ -389,6 +390,7 @@ class BuildEditorPicksTest(unittest.TestCase):
         body = json.loads(request.data)
         self.assertEqual(body["model"], build_editor_picks.OPENCODE_GO_MODELS[0])
         self.assertIn(f"Select up to {build_editor_picks.PICK_LIMIT}", body["messages"][1]["content"])
+        self.assertIn(f"next {build_editor_picks.LOOKAHEAD_HOURS} hours", body["messages"][1]["content"])
         self.assertEqual(request.get_header("Authorization"), "Bearer key")
         self.assertEqual(request.get_header("User-agent"), "whatson-editor-picks/1.0")
         self.assertEqual(request.get_header("X-opencode-session"), "whatson-editor-picks")

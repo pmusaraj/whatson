@@ -74,9 +74,9 @@ python3 scripts/refresh_epg.py
 That script:
 
 1. Runs the iptv-org EPG grabber for each curated channel file.
-2. Sets `CURR_DATE` to yesterday and grabs 4 days of guide data.
+2. Sets `CURR_DATE` to yesterday and grabs 5 days of guide data.
 3. Writes refreshed XMLTV snapshots to `data/normalized/`.
-4. Rebuilds `web/data/*.json` with a 52-hour browser payload window: now - 4h through now + 48h. Editor’s Picks also considers the next 48 hours.
+4. Rebuilds `web/data/*.json` with a 76-hour browser payload window: now - 4h through now + 72h. Editor’s Picks considers the next 60 hours so at least 36 hours into the future stay covered between refreshes.
 5. Runs the unit tests and `node --check web/app.js`.
 
 ## UHF / Xtream XMLTV export
@@ -107,7 +107,7 @@ Configure the connected Worker's build command as:
 bash scripts/build_cloudflare.sh
 ```
 
-The scheduled refresh workflow runs once daily: it grabs the main (4-day) and UHF (4-day) feeds, rebuilds `web/data` offline, and deploys with `wrangler deploy` (secrets `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`). Guide snapshots are generated, never committed, so Cloudflare dashboard auto-builds from git must stay off. This keeps the yesterday/today/tomorrow/next-day guide window from expiring between refreshes.
+The scheduled refresh workflow runs once daily: it grabs the main (5-day) and UHF (4-day) feeds, rebuilds `web/data` offline, and deploys with `wrangler deploy` (secrets `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`). Guide snapshots are generated, never committed, so Cloudflare dashboard auto-builds from git must stay off. This keeps the yesterday/today/tomorrow/next-day guide window from expiring between refreshes.
 
 To generate and validate the export locally:
 
@@ -167,8 +167,8 @@ This reads `data/normalized/*.xml` and rewrites `web/data/*.json`.
 
 ### Sports picks
 
-Select up to **20** worthwhile sports picks, without padding. The candidate pool allows
-10 distinct events per country per UTC calendar day within the rolling 48-hour horizon
+Select up to **30** worthwhile sports picks, without padding. The candidate pool allows
+10 distinct events per country per UTC calendar day within the rolling 60-hour horizon
 (including a partial third day); in-progress events that started yesterday count today.
 Same-match broadcasts with exact team names and known league-wrapper variations share
 a slot only when airtime overlaps and all starts are within 90 minutes. All candidate

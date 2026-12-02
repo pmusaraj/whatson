@@ -2,7 +2,7 @@ name: Refresh EPG data
 
 on:
   schedule:
-    # Main + UHF guide refresh. Once daily; UHF grabs 4 days to keep 24h+ ahead.
+    # Main (5-day) + UHF (4-day) guide refresh. Once daily; 5-day main grab keeps 36h+ ahead.
     - cron: "5 5 * * *"
   workflow_dispatch:
     inputs:

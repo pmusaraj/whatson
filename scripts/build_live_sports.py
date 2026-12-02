@@ -46,7 +46,7 @@ except ModuleNotFoundError:
 ROOT = Path(__file__).resolve().parents[1]
 WEB_DATA_DIR = ROOT / "web" / "data"
 OUTPUT_PATH = WEB_DATA_DIR / "live-sports.json"
-DEFAULT_LOOKAHEAD_HOURS = 48
+DEFAULT_LOOKAHEAD_HOURS = 60
 SIMULCAST_WINDOW = timedelta(minutes=90)
 REPEAT_WINDOW = timedelta(minutes=30)
 MAX_EVENT_DURATION = timedelta(hours=12)

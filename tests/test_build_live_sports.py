@@ -249,6 +249,45 @@ class BuildLiveSportsTest(unittest.TestCase):
         self.assertEqual(event["matchupKey"], "arsenal|newcastle united")
         self.assertEqual({ch["country"] for ch in event["channels"]}, {"FR", "UK"})
 
+    def test_60_hour_lookahead_boundary(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            data_dir = Path(tmp)
+            inside_start = (self.now + timedelta(hours=60, seconds=-1)).isoformat().replace("+00:00", "Z")
+            inside_end = (self.now + timedelta(hours=62)).isoformat().replace("+00:00", "Z")
+            outside_start = (self.now + timedelta(hours=60)).isoformat().replace("+00:00", "Z")
+            outside_end = (self.now + timedelta(hours=62)).isoformat().replace("+00:00", "Z")
+            self._write_payload(
+                data_dir,
+                "premium-UK.json",
+                "UK",
+                [
+                    {
+                        "id": "Sky.uk",
+                        "name": "Sky Sports",
+                        "programs": [
+                            {
+                                "title": "Team Inside vs Team B",
+                                "sportType": "Football",
+                                "isLive": True,
+                                "startAt": inside_start,
+                                "endAt": inside_end,
+                            },
+                            {
+                                "title": "Team Outside vs Team D",
+                                "sportType": "Football",
+                                "isLive": True,
+                                "startAt": outside_start,
+                                "endAt": outside_end,
+                            },
+                        ],
+                    }
+                ],
+            )
+
+            payload = build_live_sports.build_live_sports_payload(data_dir, now=self.now)
+
+        self.assertEqual([event["title"] for event in payload["picks"]], ["Team Inside vs Team B"])
+
 
 if __name__ == "__main__":
     unittest.main()
