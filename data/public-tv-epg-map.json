@@ -142,6 +142,14 @@
       ]
     },
     {
+      "tvg_id": "beINSPORTSXTRA.us",
+      "name": "beIN SPORTS XTRA",
+      "group": "USA",
+      "candidates": [
+        {"source": "epgshare_PLEX1", "source_id": "plex.tv.beIN.SPORTS.XTRA.plex"}
+      ]
+    },
+    {
       "tvg_id": "BBCNews.uk",
       "name": "BBC News",
       "group": "UK",
@@ -209,11 +217,13 @@
       ]
     },
     {
-      "tvg_id": "IciRadioCanadaTele.ca",
-      "name": "ICI Télé",
+      "tvg_id": "GustoTV.ca",
+      "name": "Gusto TV",
       "group": "Canada",
       "candidates": [
-        {"source": "epgshare_CA2", "source_id": "CBFT-DT.ca2"}
+        {"source": "epgshare_PLEX1", "source_id": "plex.tv.GUSTOTV.plex"},
+        {"source": "epgshare_RAKUTEN1", "source_id": "UK:.Gusto.TV.be"},
+        {"source": "epgshare_AU1", "source_id": "GustoTV.au"}
       ]
     },
     {
@@ -353,6 +363,15 @@
       "candidates": [
         {"source": "epgshare_FR1", "source_id": "TV5.Monde.fr"},
         {"source": "epgshare_FR1", "source_id": "TV5.Monde.FBS.fr"}
+      ]
+    },
+    {
+      "tvg_id": "TV5MONDEChefs.fr",
+      "name": "TV5MONDE Chefs",
+      "group": "France",
+      "candidates": [
+        {"source": "mjh_Plex_fr", "source_id": "6430aa45fc3be5947780904e-68b74890b5b437bf872b6b72"},
+        {"source": "mjh_Plex_gb", "source_id": "64305451fc3be5947773c339-68b74890b5b437bf872b6b72"}
       ]
     },
     {
