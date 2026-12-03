@@ -1,0 +1,715 @@
+{
+  "epg_url": "https://github.com/pmusaraj/whatson/releases/download/public-tv-epg/public-tv-epg.xml.gz",
+  "sources": {
+    "epgshare_US2": "https://epgshare01.online/epgshare01/epg_ripper_US2.xml.gz",
+    "epgshare_CA2": "https://epgshare01.online/epgshare01/epg_ripper_CA2.xml.gz",
+    "epgshare_UK1": "https://epgshare01.online/epgshare01/epg_ripper_UK1.xml.gz",
+    "epgshare_ES1": "https://epgshare01.online/epgshare01/epg_ripper_ES1.xml.gz",
+    "epgshare_FR1": "https://epgshare01.online/epgshare01/epg_ripper_FR1.xml.gz",
+    "epgshare_IT1": "https://epgshare01.online/epgshare01/epg_ripper_IT1.xml.gz",
+    "epgshare_DE1": "https://epgshare01.online/epgshare01/epg_ripper_DE1.xml.gz",
+    "epgshare_BR1": "https://epgshare01.online/epgshare01/epg_ripper_BR1.xml.gz",
+    "epgshare_MX1": "https://epgshare01.online/epgshare01/epg_ripper_MX1.xml.gz",
+    "epgshare_PT1": "https://epgshare01.online/epgshare01/epg_ripper_PT1.xml.gz",
+    "epgshare_TR1": "https://epgshare01.online/epgshare01/epg_ripper_TR1.xml.gz",
+    "epgshare_AU1": "https://epgshare01.online/epgshare01/epg_ripper_AU1.xml.gz",
+    "epgshare_IE1": "https://epgshare01.online/epgshare01/epg_ripper_IE1.xml.gz",
+    "epgshare_ALJAZEERA1": "https://epgshare01.online/epgshare01/epg_ripper_ALJAZEERA1.xml.gz",
+    "epgshare_PLEX1": "https://epgshare01.online/epgshare01/epg_ripper_PLEX1.xml.gz",
+    "epgshare_RAKUTEN1": "https://epgshare01.online/epgshare01/epg_ripper_RAKUTEN1.xml.gz",
+    "mjh_PlutoTV_us": "https://i.mjh.nz/PlutoTV/us.xml.gz",
+    "mjh_PlutoTV_ca": "https://i.mjh.nz/PlutoTV/ca.xml.gz",
+    "mjh_PlutoTV_mx": "https://i.mjh.nz/PlutoTV/mx.xml.gz",
+    "mjh_PlutoTV_br": "https://i.mjh.nz/PlutoTV/br.xml.gz",
+    "mjh_Plex_gb": "https://i.mjh.nz/Plex/gb.xml.gz",
+    "mjh_Plex_fr": "https://i.mjh.nz/Plex/fr.xml.gz",
+    "mjh_Roku_all": "https://i.mjh.nz/Roku/all.xml.gz",
+    "mjh_Samsung_it": "https://i.mjh.nz/SamsungTVPlus/it.xml.gz"
+  },
+  "channels": [
+    {
+      "tvg_id": "ABCNewsLive1.us",
+      "name": "ABC News Live",
+      "group": "USA",
+      "candidates": [
+        {"source": "epgshare_US2", "source_id": "ABC.News.Live.us2"}
+      ]
+    },
+    {
+      "tvg_id": "CBSNews247.us",
+      "name": "CBS News 24/7",
+      "group": "USA",
+      "candidates": [
+        {"source": "epgshare_US2", "source_id": "CBS.News.National.Stream.us2"}
+      ]
+    },
+    {
+      "tvg_id": "NBCNewsNOW.us",
+      "name": "NBC News NOW",
+      "group": "USA",
+      "candidates": [
+        {"source": "epgshare_PLEX1", "source_id": "plex.tv.NBC.News.NOW.plex"}
+      ]
+    },
+    {
+      "tvg_id": "BloombergTV.us",
+      "name": "Bloomberg TV",
+      "group": "USA",
+      "candidates": [
+        {"source": "epgshare_PLEX1", "source_id": "plex.tv.Bloomberg.TV.plex"}
+      ]
+    },
+    {
+      "tvg_id": "BloombergOriginals.us",
+      "name": "Bloomberg Originals",
+      "group": "USA",
+      "candidates": [
+        {"source": "epgshare_PLEX1", "source_id": "plex.tv.Bloomberg.Originals.plex"}
+      ]
+    },
+    {
+      "tvg_id": "PBSKids.us",
+      "name": "PBS Kids",
+      "group": "USA",
+      "candidates": [
+        {"source": "epgshare_US2", "source_id": "PBS.KIDS.HD.us2"}
+      ]
+    },
+    {
+      "tvg_id": "PBSAntiquesRoadshow.us",
+      "name": "PBS Antiques Roadshow",
+      "group": "USA",
+      "candidates": [
+        {"source": "epgshare_PLEX1", "source_id": "plex.tv.PBS.Antiques.Roadshow.plex"}
+      ]
+    },
+    {
+      "tvg_id": "ScrippsNews.us",
+      "name": "Scripps News",
+      "group": "USA",
+      "candidates": [
+        {"source": "epgshare_US2", "source_id": "Scripps.News.us2"}
+      ]
+    },
+    {
+      "tvg_id": "LiveNOWfromFOX.us",
+      "name": "LiveNOW from FOX",
+      "group": "USA",
+      "candidates": [
+        {"source": "mjh_PlutoTV_us", "source_id": "63d025db4e83e700086eaa96"}
+      ]
+    },
+    {
+      "tvg_id": "ReutersTV.us",
+      "name": "Reuters TV",
+      "group": "USA",
+      "candidates": [
+        {"source": "epgshare_PLEX1", "source_id": "plex.tv.The.Reuters.60.plex"},
+        {"source": "mjh_Plex_gb", "source_id": "64305451fc3be5947773c339-5eea71d65252710041e0ccbc"}
+      ]
+    },
+    {
+      "tvg_id": "YahooFinance.us",
+      "name": "Yahoo! Finance",
+      "group": "USA",
+      "candidates": [
+        {"source": "epgshare_PLEX1", "source_id": "plex.tv.Yahoo.Finance.plex"}
+      ]
+    },
+    {
+      "tvg_id": "CheddarNews.us",
+      "name": "Cheddar News",
+      "group": "USA",
+      "candidates": [
+        {"source": "epgshare_US2", "source_id": "Cheddar.us2"},
+        {"source": "epgshare_PLEX1", "source_id": "plex.tv.Cheddar.plex"}
+      ]
+    },
+    {
+      "tvg_id": "WeatherNation.us",
+      "name": "WeatherNation",
+      "group": "USA",
+      "candidates": [
+        {"source": "epgshare_US2", "source_id": "Weather.Nation.TV.HD.us2"}
+      ]
+    },
+    {
+      "tvg_id": "NBCSportsNOW.us",
+      "name": "NBC Sports NOW",
+      "group": "USA",
+      "candidates": [
+        {"source": "epgshare_US2", "source_id": "NBC.Sports.Now.us2"}
+      ]
+    },
+    {
+      "tvg_id": "BBCNews.uk",
+      "name": "BBC News",
+      "group": "UK",
+      "candidates": [
+        {"source": "epgshare_UK1", "source_id": "BBC.NEWS.HD.uk"}
+      ]
+    },
+    {
+      "tvg_id": "TalkTV.uk",
+      "name": "TalkTV",
+      "group": "UK",
+      "candidates": [
+        {"source": "epgshare_UK1", "source_id": "TalkRadio.(TalkTV).uk"}
+      ]
+    },
+    {
+      "tvg_id": "CNBCUK.uk",
+      "name": "CNBC UK",
+      "group": "UK",
+      "candidates": [
+        {"source": "epgshare_UK1", "source_id": "CNBC.HD.uk"},
+        {"source": "epgshare_UK1", "source_id": "CNBC.uk"}
+      ]
+    },
+    {
+      "tvg_id": "talkSPORT.uk",
+      "name": "talkSPORT",
+      "group": "UK",
+      "candidates": [
+        {"source": "epgshare_UK1", "source_id": "talkSPORT.uk"}
+      ]
+    },
+    {
+      "tvg_id": "FIFAPlus.uk",
+      "name": "FIFA+",
+      "group": "UK",
+      "candidates": [
+        {"source": "epgshare_PLEX1", "source_id": "plex.tv.FIFA+.plex"},
+        {"source": "mjh_Plex_gb", "source_id": "64305451fc3be5947773c339-66628c68346b86608532dbcf"}
+      ]
+    },
+    {
+      "tvg_id": "Wonder.uk",
+      "name": "Wonder",
+      "group": "UK",
+      "candidates": [
+        {"source": "mjh_Plex_gb", "source_id": "64305451fc3be5947773c339-5f74cf83ffbe690040689f4d"}
+      ]
+    },
+    {
+      "tvg_id": "CBCNewsNetwork.ca",
+      "name": "CBC News Explore",
+      "group": "Canada",
+      "candidates": [
+        {"source": "mjh_PlutoTV_ca", "source_id": "6536725167bd1a00084481bc"},
+        {"source": "epgshare_CA2", "source_id": "CBC.News.Network.ca2"}
+      ]
+    },
+    {
+      "tvg_id": "IciRDI.ca",
+      "name": "ICI RDI",
+      "group": "Canada",
+      "candidates": [
+        {"source": "epgshare_CA2", "source_id": "ICI.RDI.HD.ca2"}
+      ]
+    },
+    {
+      "tvg_id": "IciRadioCanadaTele.ca",
+      "name": "ICI Télé",
+      "group": "Canada",
+      "candidates": [
+        {"source": "epgshare_CA2", "source_id": "CBFT-DT.ca2"}
+      ]
+    },
+    {
+      "tvg_id": "Savoirmedia.ca",
+      "name": "Savoir média",
+      "group": "Canada",
+      "candidates": [
+        {"source": "epgshare_CA2", "source_id": "Savoir.média.ca2"}
+      ]
+    },
+    {
+      "tvg_id": "QelloConcertsbyStingray.ca",
+      "name": "Qello Concerts by Stingray",
+      "group": "Canada",
+      "candidates": [
+        {"source": "epgshare_PLEX1", "source_id": "plex.tv.Qello.Concerts.plex"}
+      ]
+    },
+    {
+      "tvg_id": "StingrayClassica.ca",
+      "name": "Stingray Classica",
+      "group": "Canada",
+      "candidates": [
+        {"source": "epgshare_PLEX1", "source_id": "plex.tv.Stingray.Classica.Stream.plex"}
+      ]
+    },
+    {
+      "tvg_id": "24Horas.es",
+      "name": "RTVE 24h",
+      "group": "Spain",
+      "candidates": [
+        {"source": "epgshare_ES1", "source_id": "Canal.24.horas.es"}
+      ]
+    },
+    {
+      "tvg_id": "3CatInfo.es",
+      "name": "3CatInfo (3/24)",
+      "group": "Spain",
+      "candidates": [
+        {"source": "epgshare_ES1", "source_id": "3CatInfo.es"}
+      ]
+    },
+    {
+      "tvg_id": "CanalSurAndalucia.es",
+      "name": "Canal Sur Andalucía",
+      "group": "Spain",
+      "candidates": [
+        {"source": "epgshare_ES1", "source_id": "Canal.Sur.Andalucía.es"}
+      ]
+    },
+    {
+      "tvg_id": "GaliciaTVEuropa.es",
+      "name": "Galicia TV Europa",
+      "group": "Spain",
+      "candidates": [
+        {"source": "epgshare_ES1", "source_id": "TVG.Europa.es"},
+        {"source": "epgshare_ES1", "source_id": "TVG.es"}
+      ]
+    },
+    {
+      "tvg_id": "ETB1On.es",
+      "name": "ETB1 On",
+      "group": "Spain",
+      "candidates": [
+        {"source": "epgshare_ES1", "source_id": "ETB1.ON.es"}
+      ]
+    },
+    {
+      "tvg_id": "ETB2On.es",
+      "name": "ETB2 On",
+      "group": "Spain",
+      "candidates": [
+        {"source": "epgshare_ES1", "source_id": "ETB2.ON.es"}
+      ]
+    },
+    {
+      "tvg_id": "Clan.es",
+      "name": "Clan",
+      "group": "Spain",
+      "candidates": [
+        {"source": "epgshare_ES1", "source_id": "Clan.TVE.es"}
+      ]
+    },
+    {
+      "tvg_id": "EuronewsSpanish.fr",
+      "name": "Euronews Español",
+      "group": "Spain",
+      "candidates": [
+        {"source": "epgshare_ES1", "source_id": "Euronews.es"}
+      ]
+    },
+    {
+      "tvg_id": "France24.fr",
+      "name": "France 24 Français",
+      "group": "France",
+      "candidates": [
+        {"source": "epgshare_FR1", "source_id": "France.24.fr"}
+      ]
+    },
+    {
+      "tvg_id": "BFMTV.fr",
+      "name": "BFMTV",
+      "group": "France",
+      "candidates": [
+        {"source": "epgshare_FR1", "source_id": "BFM.TV.fr"}
+      ]
+    },
+    {
+      "tvg_id": "BFMBusiness.fr",
+      "name": "BFM Business",
+      "group": "France",
+      "candidates": [
+        {"source": "epgshare_FR1", "source_id": "BFM.Business.fr"}
+      ]
+    },
+    {
+      "tvg_id": "EuronewsFrench.fr",
+      "name": "Euronews Français",
+      "group": "France",
+      "candidates": [
+        {"source": "epgshare_FR1", "source_id": "Euronews.fr"},
+        {"source": "mjh_Plex_fr", "source_id": "6430aa45fc3be5947780904e-6245f06793b402a3d1097787"}
+      ]
+    },
+    {
+      "tvg_id": "TV5MondeInfo.fr",
+      "name": "TV5MONDE Info",
+      "group": "France",
+      "candidates": [
+        {"source": "mjh_Plex_fr", "source_id": "6430aa45fc3be5947780904e-68a799722895f21006e758e4"}
+      ]
+    },
+    {
+      "tvg_id": "TV5MondeEurope.fr",
+      "name": "TV5MONDE Europe",
+      "group": "France",
+      "candidates": [
+        {"source": "epgshare_FR1", "source_id": "TV5.Monde.fr"},
+        {"source": "epgshare_FR1", "source_id": "TV5.Monde.FBS.fr"}
+      ]
+    },
+    {
+      "tvg_id": "20MinutesTV.fr",
+      "name": "20 Minutes TV",
+      "group": "France",
+      "candidates": [
+        {"source": "epgshare_FR1", "source_id": "20.Minutes.TV.fr"},
+        {"source": "epgshare_FR1", "source_id": "20.minutes.TV.fr"}
+      ]
+    },
+    {
+      "tvg_id": "LeFigaroTVIledeFrance.fr",
+      "name": "Le Figaro TV",
+      "group": "France",
+      "candidates": [
+        {"source": "epgshare_FR1", "source_id": "Le.Figaro.TV.fr"}
+      ]
+    },
+    {
+      "tvg_id": "AfricanewsFrench.fr",
+      "name": "Africanews Français",
+      "group": "France",
+      "candidates": [
+        {"source": "epgshare_RAKUTEN1", "source_id": "FR:.Africanews.be"}
+      ]
+    },
+    {
+      "tvg_id": "Rai3.it",
+      "name": "Rai 3 TGR",
+      "group": "Italy",
+      "candidates": [
+        {"source": "epgshare_IT1", "source_id": "Rai3.it"},
+        {"source": "epgshare_IT1", "source_id": "Rai.3.HD..103.it"}
+      ]
+    },
+    {
+      "tvg_id": "ACISportTV.it",
+      "name": "ACI Sport TV",
+      "group": "Italy",
+      "candidates": [
+        {"source": "epgshare_IT1", "source_id": "ACI.Sport.Tv.it"}
+      ]
+    },
+    {
+      "tvg_id": "EuronewsItalian.fr",
+      "name": "Euronews Italiano",
+      "group": "Italy",
+      "candidates": [
+        {"source": "epgshare_IT1", "source_id": "Euronews.it"},
+        {"source": "mjh_Samsung_it", "source_id": "IT2600009QD"},
+        {"source": "mjh_Plex_gb", "source_id": "64305451fc3be5947773c339-6245f13093b402a3d1097789"}
+      ]
+    },
+    {
+      "tvg_id": "DW.de",
+      "name": "DW English",
+      "group": "Germany",
+      "candidates": [
+        {"source": "epgshare_PT1", "source_id": "DW.pt"}
+      ]
+    },
+    {
+      "tvg_id": "tagesschau24.de",
+      "name": "tagesschau24",
+      "group": "Germany",
+      "candidates": [
+        {"source": "epgshare_DE1", "source_id": "tagesschau24.de"}
+      ]
+    },
+    {
+      "tvg_id": "NDRFernsehen.de",
+      "name": "NDR Fernsehen",
+      "group": "Germany",
+      "candidates": [
+        {"source": "epgshare_DE1", "source_id": "NDR.de"}
+      ]
+    },
+    {
+      "tvg_id": "BRFernsehen.de",
+      "name": "BR Fernsehen",
+      "group": "Germany",
+      "candidates": [
+        {"source": "epgshare_DE1", "source_id": "BR.de"}
+      ]
+    },
+    {
+      "tvg_id": "SRFernsehen.de",
+      "name": "SR Fernsehen",
+      "group": "Germany",
+      "candidates": [
+        {"source": "epgshare_DE1", "source_id": "SWR/SR.de"}
+      ]
+    },
+    {
+      "tvg_id": "ARDalpha.de",
+      "name": "ARD-alpha",
+      "group": "Germany",
+      "candidates": [
+        {"source": "epgshare_DE1", "source_id": "ARD.alpha.de"}
+      ]
+    },
+    {
+      "tvg_id": "DeluxeMusic.de",
+      "name": "Deluxe Music",
+      "group": "Germany",
+      "candidates": [
+        {"source": "epgshare_DE1", "source_id": "DELUXE.MUSIC.de"}
+      ]
+    },
+    {
+      "tvg_id": "EuronewsGerman.fr",
+      "name": "Euronews Deutsch",
+      "group": "Germany",
+      "candidates": [
+        {"source": "epgshare_DE1", "source_id": "euronews.(ger).de"},
+        {"source": "mjh_Plex_gb", "source_id": "64305451fc3be5947773c339-6245efe9f137de43897ea1ae"}
+      ]
+    },
+    {
+      "tvg_id": "MoreThanSportsTV.de",
+      "name": "More Than Sports TV",
+      "group": "Germany",
+      "candidates": [
+        {"source": "epgshare_DE1", "source_id": "More.than.Sports.TV.de"}
+      ]
+    },
+    {
+      "tvg_id": "TVBrasil.br",
+      "name": "TV Brasil",
+      "group": "Brazil",
+      "candidates": [
+        {"source": "epgshare_BR1", "source_id": "São.Paulo/SP..TV.Brasil.HD.br"},
+        {"source": "epgshare_BR1", "source_id": "São.Paulo/SP..TV.Brasil.br"}
+      ]
+    },
+    {
+      "tvg_id": "TVCamara.br",
+      "name": "TV Câmara",
+      "group": "Brazil",
+      "candidates": [
+        {"source": "epgshare_BR1", "source_id": "São.Paulo/SP..TV.Câmara.br"}
+      ]
+    },
+    {
+      "tvg_id": "TVCultura.br",
+      "name": "TV Cultura",
+      "group": "Brazil",
+      "candidates": [
+        {"source": "epgshare_BR1", "source_id": "São.Paulo/SP..Cultura.HD.br"},
+        {"source": "epgshare_BR1", "source_id": "São.Paulo/SP..Cultura.br"}
+      ]
+    },
+    {
+      "tvg_id": "RecordNews.br",
+      "name": "Record News",
+      "group": "Brazil",
+      "candidates": [
+        {"source": "epgshare_BR1", "source_id": "São.Paulo/SP..Record.News..br"}
+      ]
+    },
+    {
+      "tvg_id": "CNNBrasil.br",
+      "name": "CNN Brasil",
+      "group": "Brazil",
+      "candidates": [
+        {"source": "epgshare_BR1", "source_id": "São.Paulo/SP..CNN.Brasil.br"}
+      ]
+    },
+    {
+      "tvg_id": "CanalUOL.br",
+      "name": "Canal UOL",
+      "group": "Brazil",
+      "candidates": [
+        {"source": "mjh_PlutoTV_br", "source_id": "64b9370b409629000802d32b"}
+      ]
+    },
+    {
+      "tvg_id": "CanalOnce.mx",
+      "name": "Canal Once",
+      "group": "Mexico",
+      "candidates": [
+        {"source": "epgshare_MX1", "source_id": "Canal.11.de.México.mx"}
+      ]
+    },
+    {
+      "tvg_id": "AztecaUno.mx",
+      "name": "Azteca Uno",
+      "group": "Mexico",
+      "candidates": [
+        {"source": "epgshare_MX1", "source_id": "Canal.Azteca.Uno.mx"}
+      ]
+    },
+    {
+      "tvg_id": "AztecaDeportesNetwork.mx",
+      "name": "Azteca Deportes Network",
+      "group": "Mexico",
+      "candidates": [
+        {"source": "epgshare_PLEX1", "source_id": "plex.tv.Azteca.Deportes.Network.plex"}
+      ]
+    },
+    {
+      "tvg_id": "ImagenTV.mx",
+      "name": "Imagen TV",
+      "group": "Mexico",
+      "candidates": [
+        {"source": "mjh_PlutoTV_mx", "source_id": "64e35aff6b1fdb0008ea8441"}
+      ]
+    },
+    {
+      "tvg_id": "LasEstrellas.mx",
+      "name": "Las Estrellas",
+      "group": "Mexico",
+      "candidates": [
+        {"source": "epgshare_MX1", "source_id": "Canal.2.de.México.(Canal.Las.Estrellas.-.XEW).mx"}
+      ]
+    },
+    {
+      "tvg_id": "TeleFormula.mx",
+      "name": "TeleFórmula",
+      "group": "Mexico",
+      "candidates": [
+        {"source": "epgshare_MX1", "source_id": "Teleformula.mx"}
+      ]
+    },
+    {
+      "tvg_id": "RTP1.pt",
+      "name": "RTP 1",
+      "group": "Portugal",
+      "candidates": [
+        {"source": "epgshare_PT1", "source_id": "RTP.1.HD.pt"}
+      ]
+    },
+    {
+      "tvg_id": "RTPNoticias.pt",
+      "name": "RTP Notícias",
+      "group": "Portugal",
+      "candidates": [
+        {"source": "epgshare_PT1", "source_id": "RTP.Notícias.HD.pt"}
+      ]
+    },
+    {
+      "tvg_id": "RTPMundo.pt",
+      "name": "RTP Internacional",
+      "group": "Portugal",
+      "candidates": [
+        {"source": "epgshare_PT1", "source_id": "RTP.Internacional.pt"}
+      ]
+    },
+    {
+      "tvg_id": "PortoCanal.pt",
+      "name": "Porto Canal",
+      "group": "Portugal",
+      "candidates": [
+        {"source": "epgshare_PT1", "source_id": "Porto.Canal.HD.pt"}
+      ]
+    },
+    {
+      "tvg_id": "TRT1.tr",
+      "name": "TRT 1",
+      "group": "Turkey",
+      "candidates": [
+        {"source": "epgshare_TR1", "source_id": "TRT.1.HD.tr"}
+      ]
+    },
+    {
+      "tvg_id": "TRTHaber.tr",
+      "name": "TRT Haber",
+      "group": "Turkey",
+      "candidates": [
+        {"source": "epgshare_TR1", "source_id": "TRT.HABER.HD.tr"}
+      ]
+    },
+    {
+      "tvg_id": "TRTTurk.tr",
+      "name": "TRT Türk",
+      "group": "Turkey",
+      "candidates": [
+        {"source": "epgshare_TR1", "source_id": "TRT.TÜRK.tr"}
+      ]
+    },
+    {
+      "tvg_id": "TRTWorld.tr",
+      "name": "TRT World",
+      "group": "Turkey",
+      "candidates": [
+        {"source": "epgshare_TR1", "source_id": "TRT.WORLD.HD.tr"}
+      ]
+    },
+    {
+      "tvg_id": "France24.fr@English",
+      "name": "France 24 English",
+      "group": "International",
+      "candidates": [
+        {"source": "epgshare_AU1", "source_id": "FRANCE24.au"}
+      ]
+    },
+    {
+      "tvg_id": "EuronewsEnglish.fr",
+      "name": "Euronews English",
+      "group": "International",
+      "candidates": [
+        {"source": "epgshare_UK1", "source_id": "Euronews.uk"},
+        {"source": "mjh_Plex_gb", "source_id": "64305451fc3be5947773c339-60089d90f682a3002c348299"}
+      ]
+    },
+    {
+      "tvg_id": "AlJazeera.qa@English",
+      "name": "Al Jazeera English",
+      "group": "International",
+      "candidates": [
+        {"source": "epgshare_ALJAZEERA1", "source_id": "AlJazeera.English.net"},
+        {"source": "epgshare_UK1", "source_id": "Al.Jazeera.HD.uk"}
+      ]
+    },
+    {
+      "tvg_id": "NHKWorldJapan.jp",
+      "name": "NHK World-Japan",
+      "group": "International",
+      "candidates": [
+        {"source": "epgshare_AU1", "source_id": "NHKWorld-Japan.au"}
+      ]
+    },
+    {
+      "tvg_id": "ABCNews.au",
+      "name": "ABC News Australia",
+      "group": "International",
+      "candidates": [
+        {"source": "epgshare_AU1", "source_id": "ABCNewsSydney.au"},
+        {"source": "epgshare_AU1", "source_id": "ABCNewsAdelaide.au"}
+      ]
+    },
+    {
+      "tvg_id": "ArirangTV.kr",
+      "name": "Arirang TV",
+      "group": "International",
+      "candidates": [
+        {"source": "epgshare_UK1", "source_id": "Arirang.TV.HD.uk"}
+      ]
+    },
+    {
+      "tvg_id": "TG4.ie",
+      "name": "TG4",
+      "group": "International",
+      "candidates": [
+        {"source": "epgshare_IE1", "source_id": "TG4.HD.ie"}
+      ]
+    },
+    {
+      "tvg_id": "RedBullTV.at",
+      "name": "Red Bull TV",
+      "group": "International",
+      "candidates": [
+        {"source": "mjh_Roku_all", "source_id": "c5e8a74546771de365652cd053f73351"},
+        {"source": "epgshare_RAKUTEN1", "source_id": "FR:.Red.Bull.TV.be"},
+        {"source": "epgshare_RAKUTEN1", "source_id": "UK:.Red.Bull.TV.be"}
+      ]
+    }
+  ]
+}

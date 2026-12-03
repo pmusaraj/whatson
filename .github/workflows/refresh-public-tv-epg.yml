@@ -1,0 +1,64 @@
+name: Refresh public TV EPG
+
+on:
+  schedule:
+    - cron: "25 5 * * *"
+  workflow_dispatch:
+
+concurrency:
+  group: refresh-public-tv-epg
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  refresh-epg:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v6
+
+      - name: Set up Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: "3.x"
+
+      - name: Run unit tests
+        run: python3 -m unittest tests/test_build_public_tv_epg.py -v
+
+      - name: Build public TV EPG
+        run: |
+          python3 scripts/build_public_tv_epg.py \
+            --out-gz /tmp/public-tv-epg.xml.gz \
+            --out-summary /tmp/public-tv-epg-summary.json
+
+      - name: Publish rolling GitHub release asset
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          NOTES=$(python3 - <<'EOF'
+          import json
+          from pathlib import Path
+          s = json.loads(Path("/tmp/public-tv-epg-summary.json").read_text())
+          print(
+              f"Automated XMLTV guide for data/public-tv.m3u.\n\n"
+              f"- Updated: {s['generatedAt']}\n"
+              f"- Channels with programmes: {s['channelsWithPrograms']} / {s['mappedChannels']} mapped ({s['m3uTotalChannels']} in M3U)\n"
+              f"- Total programmes: {s['totalPrograms']}\n"
+              f"- Size: {s['gzBytes'] / 1024:.1f} KB"
+          )
+          EOF
+          )
+          if ! gh release view public-tv-epg >/dev/null 2>&1; then
+            gh release create public-tv-epg \
+              --title "Public TV EPG" \
+              --notes "$NOTES" \
+              --latest=false
+          fi
+          gh release upload public-tv-epg \
+            /tmp/public-tv-epg.xml.gz \
+            /tmp/public-tv-epg-summary.json \
+            --clobber
+          gh release edit public-tv-epg --notes "$NOTES" --latest=false
