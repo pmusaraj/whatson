@@ -150,6 +150,61 @@
       ]
     },
     {
+      "tvg_id": "TheNBAChannel.us",
+      "name": "The NBA Channel",
+      "group": "USA",
+      "candidates": [
+        {"source": "mjh_Roku_all", "source_id": "7c274e1b0ad35b2cbaebd850422f1af2"},
+        {"source": "mjh_PlutoTV_us", "source_id": "6792c30abc03978b9b8bb832"}
+      ]
+    },
+    {
+      "tvg_id": "MLB.us",
+      "name": "MLB",
+      "group": "USA",
+      "candidates": [
+        {"source": "mjh_Roku_all", "source_id": "f66d13a590735b3999c5255b6aabb851"},
+        {"source": "mjh_PlutoTV_us", "source_id": "5e66968a70f34c0007d050be"}
+      ]
+    },
+    {
+      "tvg_id": "PGATour.us",
+      "name": "PGA TOUR",
+      "group": "USA",
+      "candidates": [
+        {"source": "epgshare_PLEX1", "source_id": "plex.tv.PGA.TOUR.plex"},
+        {"source": "mjh_Roku_all", "source_id": "938d8156a8c45e719f24022d8c1c972c"},
+        {"source": "mjh_PlutoTV_us", "source_id": "5de94dacb394a300099fa22a"}
+      ]
+    },
+    {
+      "tvg_id": "CuriosityNOW.us",
+      "name": "Curiosity Now",
+      "group": "USA",
+      "candidates": [
+        {"source": "epgshare_US2", "source_id": "Curiosity.NOW.us2"},
+        {"source": "epgshare_PLEX1", "source_id": "plex.tv.Curiosity.NOW.plex"}
+      ]
+    },
+    {
+      "tvg_id": "UniversalMovies.us",
+      "name": "Universal Movies",
+      "group": "USA",
+      "candidates": [
+        {"source": "epgshare_US2", "source_id": "Universal.Movies.us2"},
+        {"source": "mjh_Roku_all", "source_id": "0f26179eb1225698ab79961ba4e04c41"}
+      ]
+    },
+    {
+      "tvg_id": "MiramaxMovieChannel.us",
+      "name": "Miramax Movies",
+      "group": "USA",
+      "candidates": [
+        {"source": "epgshare_PLEX1", "source_id": "plex.tv.Miramax.Movie.Channel.plex"},
+        {"source": "mjh_Roku_all", "source_id": "57c3b0c8270c5f839e55661af8b4c88d"}
+      ]
+    },
+    {
       "tvg_id": "BBCNews.uk",
       "name": "BBC News",
       "group": "UK",
@@ -197,6 +252,32 @@
       "group": "UK",
       "candidates": [
         {"source": "mjh_Plex_gb", "source_id": "64305451fc3be5947773c339-5f74cf83ffbe690040689f4d"}
+      ]
+    },
+    {
+      "tvg_id": "ClassicDoctorWho.us",
+      "name": "Classic Doctor Who",
+      "group": "UK",
+      "candidates": [
+        {"source": "epgshare_PLEX1", "source_id": "plex.tv.Classic.Doctor.Who.plex"},
+        {"source": "mjh_PlutoTV_us", "source_id": "5ce4475cd43850831ca91ce7"},
+        {"source": "mjh_Roku_all", "source_id": "d5381e91f6f651d0a933e7e51fdadc7c"}
+      ]
+    },
+    {
+      "tvg_id": "RakutenTVTopMovies.uk",
+      "name": "Top Movies - Rakuten TV",
+      "group": "UK",
+      "candidates": [
+        {"source": "epgshare_RAKUTEN1", "source_id": "UK:.Top.Movies.-.Rakuten.TV.be"}
+      ]
+    },
+    {
+      "tvg_id": "SonyOneActionHITS.uk",
+      "name": "Sony One Action HITS",
+      "group": "UK",
+      "candidates": [
+        {"source": "mjh_Plex_gb", "source_id": "64305451fc3be5947773c339-692111d750fe592fd6d5b7da"}
       ]
     },
     {
@@ -313,6 +394,15 @@
       "group": "Spain",
       "candidates": [
         {"source": "epgshare_ES1", "source_id": "Euronews.es"}
+      ]
+    },
+    {
+      "tvg_id": "TV3CAT.es",
+      "name": "TV3 CAT",
+      "group": "Spain",
+      "candidates": [
+        {"source": "epgshare_ES1", "source_id": "TV3CAT.es"},
+        {"source": "epgshare_ES1", "source_id": "TV3.es"}
       ]
     },
     {
