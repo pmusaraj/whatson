@@ -1812,3 +1812,158 @@ html body :is(.schedule-wrap, .schedule-header, .time-header, .time-axis, .guide
     border-top: 1px solid var(--border);
   }
 }
+
+/* Prominent What's On Live app entry points */
+.header-app-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-shrink: 0;
+  padding: 0.42rem 0.78rem 0.42rem 0.48rem;
+  border-radius: 999px !important;
+  background: linear-gradient(135deg, #161a3b 0%, #262768 100%);
+  color: #eef2ff !important;
+  border: 1px solid rgba(99, 102, 241, 0.38);
+  box-shadow: 0 4px 14px rgba(15, 19, 48, 0.18), 0 0 18px rgba(99, 102, 241, 0.14);
+  font-size: 0.84rem;
+  font-weight: 600;
+  line-height: 1;
+  text-decoration: none !important;
+  white-space: nowrap;
+  transition: transform 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease;
+}
+
+.header-app-link:hover,
+.header-app-link:focus-visible {
+  transform: translateY(-1px);
+  border-color: rgba(129, 140, 248, 0.72);
+  box-shadow: 0 7px 20px rgba(15, 19, 48, 0.28), 0 0 22px rgba(99, 102, 241, 0.28);
+}
+
+.header-app-icon {
+  display: block;
+  width: 22px;
+  height: 22px;
+  border-radius: 6px !important;
+  flex-shrink: 0;
+}
+
+.header-app-badge {
+  padding: 0.18rem 0.44rem;
+  border-radius: 999px !important;
+  background: rgba(255, 255, 255, 0.12);
+  color: #cdd8ff;
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+.sidebar-app-card {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  flex: 0 0 auto;
+  margin-top: 0.65rem;
+  margin-bottom: 0.5rem;
+  padding: 0.55rem 0.72rem;
+  border-radius: 10px !important;
+  background: linear-gradient(135deg, #131736 0%, #20235a 100%);
+  color: #eef2ff !important;
+  border: 1px solid rgba(99, 102, 241, 0.34);
+  box-shadow: 0 8px 16px -4px rgba(15, 19, 48, 0.18);
+  text-decoration: none !important;
+  transition: transform 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease;
+}
+
+.sidebar-app-card:hover,
+.sidebar-app-card:focus-visible {
+  transform: translateY(-1px);
+  border-color: rgba(129, 140, 248, 0.68);
+  box-shadow: 0 8px 22px rgba(15, 19, 48, 0.24);
+}
+
+.sidebar-app-icon {
+  display: block;
+  width: 34px;
+  height: 34px;
+  border-radius: 8px !important;
+  flex-shrink: 0;
+}
+
+.sidebar-app-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 0.12rem;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.sidebar-app-title {
+  font-size: 0.84rem;
+  font-weight: 700;
+  color: #f6f5f1;
+  line-height: 1.2;
+}
+
+.sidebar-app-sub {
+  font-size: 0.74rem;
+  color: #b4c0e2;
+  line-height: 1.2;
+}
+
+.sidebar-app-arrow {
+  font-size: 0.9rem;
+  color: #9bb4ff;
+  flex-shrink: 0;
+}
+
+@media (min-width: 861px) {
+  .sidebar-app-card + .sidebar-description {
+    margin-top: 0;
+    padding-top: 0.25rem;
+  }
+  .picker-panel:has(details.country-group[open], section.country-group, .search-channel-choice) .sidebar-app-card {
+    display: none;
+  }
+}
+
+@media (max-width: 860px) {
+  .app-header {
+    gap: 0.35rem;
+  }
+  .brand-logo {
+    font-size: clamp(1.22rem, 5vw, 1.65rem);
+  }
+  .mobile-menu-button,
+  .mobile-search-button {
+    flex: 0 0 2.5rem;
+    width: 2.5rem;
+    height: 2.5rem;
+  }
+  .mobile-menu-button {
+    font-size: 1.5rem;
+  }
+  .mobile-search-button {
+    font-size: 2.15rem !important;
+  }
+  .header-app-link {
+    padding: 0.34rem 0.58rem 0.34rem 0.38rem;
+    gap: 0.35rem;
+    font-size: 0.75rem;
+  }
+  .header-app-icon {
+    width: 18px;
+    height: 18px;
+    border-radius: 5px !important;
+  }
+  .header-app-badge {
+    display: none;
+  }
+  body[data-search-open="true"] .header-app-link {
+    display: none;
+  }
+  .sidebar-app-card {
+    margin-top: 0.85rem;
+    margin-bottom: 0;
+  }
+}

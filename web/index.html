@@ -8,7 +8,7 @@
       content="A static app for seeing what's on TV right now and in the next few hours. Stores data in your browser session, gets updated every 6 hours. Easy, quick, no authentication needed. Can be easily run locally. ">
     <link rel="preload" href="fonts/InterVariable.woff2" as="font" type="font/woff2" crossorigin />
     <link id="theme-link" rel="stylesheet" href="quiet-guide-theme.css?v=quiet-guide-default-v1" />
-    <link rel="stylesheet" href="styles.css?v=editor-picks-grid-v12" />
+    <link rel="stylesheet" href="styles.css?v=app-promo-v1" />
   </head>
   <body data-mobile-view="guide">
     <header class="app-header">
@@ -20,6 +20,11 @@
         </h1>
       </div>
       <div class="header-controls">
+        <a class="header-app-link" href="/app/" aria-label="What's On Live app for iPhone, iPad, and Apple TV">
+          <img class="header-app-icon" src="images/app-icon.png" alt="" width="22" height="22" />
+          <span class="header-app-label">Get the App</span>
+          <span class="header-app-badge">iOS &middot; tvOS</span>
+        </a>
         <input id="channel-search" class="search header-search" type="search" placeholder="Search" autocomplete="off" />
         <button id="mobile-search" class="mobile-search-button" type="button" aria-controls="channel-search" aria-expanded="false" aria-label="Search">⌕</button>
       </div>
@@ -43,6 +48,14 @@
 
         <div id="country-flags" class="country-flags" aria-label="Countries"></div>
         <div id="channel-list" class="channel-list"></div>
+        <a class="sidebar-app-card" href="/app/">
+          <img class="sidebar-app-icon" src="images/app-icon.png" alt="" width="34" height="34" />
+          <span class="sidebar-app-copy">
+            <strong class="sidebar-app-title">What’s On Live</strong>
+            <span class="sidebar-app-sub">iPhone, iPad &amp; Apple TV</span>
+          </span>
+          <span class="sidebar-app-arrow" aria-hidden="true">&rarr;</span>
+        </a>
         <p class="sidebar-description">This is a simple app to find what's on TV. Pick channels from the sidebar, or search above for a show, channel, or live event.</p>
       </section>
 
@@ -130,7 +143,7 @@
         </div></div>
       </section>
 
-      <footer class="app-footer"><span id="data-updated">Loading guide data…</span> · <a href="https://github.com/pmusaraj/whatson" target="_blank" rel="noreferrer">GitHub</a> for questions, issues, and requests.</footer>
+      <footer class="app-footer"><span id="data-updated">Loading guide data…</span> · <a href="/app/">App</a> · <a href="/support/">Support</a> · <a href="/privacy/">Privacy</a> · <a href="https://github.com/pmusaraj/whatson" target="_blank" rel="noreferrer">GitHub</a> for questions, issues, and requests.</footer>
     </main>
 
     <dialog id="program-dialog" class="program-dialog" aria-labelledby="program-dialog-title">

@@ -1,0 +1,487 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>What's On Live — Live Sports Guide &amp; Media Player for iPhone, iPad, and Apple TV</title>
+    <meta
+      name="description"
+      content="Browse live sports, Editor's Picks, and daily fixtures across leagues and broadcast regions with zero sign-in. Connect your own Xtream or M3U server to match games to your channels across iPhone, iPad, and Apple TV."
+    />
+    <meta property="og:title" content="What's On Live — iPhone, iPad &amp; Apple TV" />
+    <meta
+      property="og:description"
+      content="Live sports TV guide and bring-your-own-server media player for iPhone, iPad, and Apple TV."
+    />
+    <meta property="og:image" content="https://heywhatson.tv/images/app-icon.png" />
+    <link rel="preload" href="../fonts/InterVariable.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="icon" type="image/png" href="../images/favicon-64.png" />
+    <link rel="apple-touch-icon" href="../images/app-icon.png" />
+    <link rel="stylesheet" href="app-page.css" />
+  </head>
+  <body>
+    <header class="site-header">
+      <div class="container header-inner">
+        <a class="brand-wordmark" href="/" aria-label="heywhatson.tv">
+          <span class="hey">hey</span><span class="main">whatson</span><span class="domain">.tv</span>
+        </a>
+        <nav class="site-nav" aria-label="Primary navigation">
+          <a class="nav-guide-pill" href="/">Live Guide</a>
+          <a class="nav-hide-mobile" href="#screens">Screens</a>
+          <a class="nav-hide-mobile" href="#features">Features</a>
+          <a href="/support/">Support</a>
+          <a href="/privacy/">Privacy</a>
+        </nav>
+      </div>
+    </header>
+
+    <main>
+      <section class="hero">
+        <div class="container hero-grid">
+          <div class="hero-copy">
+            <div class="app-lockup">
+              <img
+                class="app-icon-hero"
+                src="../images/app-icon.png"
+                alt="What's On Live app icon"
+                width="64"
+                height="64"
+              />
+              <div class="app-title-stack">
+                <div class="app-name-row">
+                  <span class="app-name-bold">What’s On</span>
+                  <span class="app-name-light">Live</span>
+                  <span class="live-dot" aria-hidden="true"></span>
+                </div>
+                <span class="platform-pill">iPhone &middot; iPad &middot; Apple TV</span>
+              </div>
+            </div>
+
+            <h1 class="hero-headline">
+              Live Sports.
+              <span class="hero-headline-muted">One Guide. Every Screen.</span>
+            </h1>
+
+            <p class="hero-lead">
+              Browse live matches, Editor’s Picks, and daily fixtures across leagues and broadcast
+              regions right away with no sign-in required. Connect your own Xtream server or M3U
+              playlist to auto-match games to your channels and watch with AirPlay, Picture in
+              Picture, and iCloud Sync.
+            </p>
+
+            <div class="cta-row">
+              <!-- Replace href with App Store URL once approved -->
+              <a
+                id="app-store-cta"
+                class="btn btn-appstore"
+                href="#how-it-works"
+                aria-label="Coming Soon on the App Store — Currently in App Store Review"
+              >
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                  <path d="M18.71 19.5c-.83 1.24-1.71 2.45-3.05 2.47-1.34.03-1.77-.79-3.29-.79-1.53 0-2 .77-3.27.82-1.31.05-2.3-1.32-3.14-2.53C4.25 17 2.94 12.45 4.7 9.39c.87-1.52 2.43-2.48 4.12-2.51 1.28-.02 2.5.87 3.29.87.78 0 2.26-1.07 3.81-.91.65.03 2.47.26 3.64 1.98-.09.06-2.17 1.28-2.15 3.81.03 3.02 2.65 4.03 2.68 4.04-.03.07-.42 1.44-1.38 2.83M15.97 6.33c.64-.78 1.08-1.86.96-2.94-.93.04-2.06.62-2.72 1.4-.58.68-1.1 1.79-.96 2.84 1.04.08 2.08-.52 2.72-1.3" />
+                </svg>
+                <span class="btn-appstore-text">
+                  <span class="btn-appstore-sub">Coming Soon on the</span>
+                  <span class="btn-appstore-main">App Store</span>
+                </span>
+                <span class="btn-review-tag">In Review</span>
+              </a>
+
+              <a class="btn btn-secondary" href="/">
+                Open Web Guide <span aria-hidden="true">&rarr;</span>
+              </a>
+            </div>
+
+            <div class="trust-strip" aria-label="App highlights">
+              <span class="trust-item">No account required</span>
+              <span class="trust-sep" aria-hidden="true">&middot;</span>
+              <span class="trust-item">Zero ads or analytics</span>
+              <span class="trust-sep" aria-hidden="true">&middot;</span>
+              <span class="trust-item">Bring-your-own server</span>
+            </div>
+          </div>
+
+          <div class="hero-visual" aria-hidden="true">
+            <div class="hero-glow"></div>
+            <div class="device-stage">
+              <img
+                class="hero-phone-back"
+                src="../images/app/iphone-playback.webp"
+                alt=""
+                width="640"
+                height="1352"
+              />
+              <img
+                class="hero-phone-front"
+                src="../images/app/iphone-live-sports.webp"
+                alt="What's On Live iPhone live sports guide screen"
+                width="640"
+                height="1352"
+              />
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="screens" class="section">
+        <div class="container">
+          <div class="section-header">
+            <span class="section-kicker">Universal Apple Experience</span>
+            <h2 class="section-title">Built for Every Screen</h2>
+            <p class="section-sub">
+              One clean dark editorial interface tailored for quick checks on iPhone, multi-column
+              browsing on iPad, and living-room playback on Apple TV.
+            </p>
+          </div>
+
+          <div class="screen-tabs-wrap">
+            <div class="screen-tabs" role="tablist" aria-label="Device previews">
+              <button
+                class="screen-tab"
+                type="button"
+                role="tab"
+                id="tab-iphone"
+                aria-controls="panel-iphone"
+                aria-selected="true"
+                data-device-tab="iphone"
+              >
+                iPhone
+              </button>
+              <button
+                class="screen-tab"
+                type="button"
+                role="tab"
+                id="tab-ipad"
+                aria-controls="panel-ipad"
+                aria-selected="false"
+                data-device-tab="ipad"
+              >
+                iPad
+              </button>
+              <button
+                class="screen-tab"
+                type="button"
+                role="tab"
+                id="tab-appletv"
+                aria-controls="panel-appletv"
+                aria-selected="false"
+                data-device-tab="appletv"
+              >
+                Apple TV
+              </button>
+            </div>
+          </div>
+
+          <div id="panel-iphone" class="screen-panel" role="tabpanel" aria-labelledby="tab-iphone">
+            <div class="iphone-gallery">
+              <article class="gallery-card">
+                <img
+                  src="../images/app/iphone-live-sports.webp"
+                  alt="iPhone Live Sports and Editor's Picks screen"
+                  width="640"
+                  height="1352"
+                  loading="lazy"
+                />
+                <h3>Live Sports &amp; Editor’s Picks</h3>
+                <p>See what’s live right now across football, basketball, F1, hockey, and more.</p>
+              </article>
+
+              <article class="gallery-card">
+                <img
+                  src="../images/app/iphone-schedule.webp"
+                  alt="iPhone Daily Fixtures schedule screen"
+                  width="640"
+                  height="1352"
+                  loading="lazy"
+                />
+                <h3>Daily Fixtures</h3>
+                <p>Filter upcoming matches by day, sport, or watchable status on your servers.</p>
+              </article>
+
+              <article class="gallery-card">
+                <img
+                  src="../images/app/iphone-playback.webp"
+                  alt="iPhone Live Playback and channel details screen"
+                  width="640"
+                  height="1352"
+                  loading="lazy"
+                />
+                <h3>Tap Any Feed &amp; Watch</h3>
+                <p>Launch playback immediately with Picture in Picture, AirPlay, and quick rotation.</p>
+              </article>
+
+              <article class="gallery-card">
+                <img
+                  src="../images/app/iphone-sync.webp"
+                  alt="iPhone Playlists and iCloud Sync settings screen"
+                  width="640"
+                  height="1352"
+                  loading="lazy"
+                />
+                <h3>Playlists &amp; iCloud Sync</h3>
+                <p>Add Xtream or M3U sources and keep servers and favorites synced privately.</p>
+              </article>
+            </div>
+          </div>
+
+          <div id="panel-ipad" class="screen-panel" role="tabpanel" aria-labelledby="tab-ipad" hidden>
+            <div class="single-device-showcase">
+              <img
+                class="ipad-img"
+                src="../images/app/ipad-live-sports.webp"
+                alt="What's On Live on iPad showing multi-column live sports grid"
+                width="900"
+                height="1186"
+                loading="lazy"
+              />
+              <div class="single-device-caption">
+                <h3>Multi-Column Guide &amp; Picture in Picture</h3>
+                <p>
+                  Scan dozens of matchups at a glance, filter by league or region, and float live
+                  video in Picture in Picture while browsing upcoming fixtures.
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <div id="panel-appletv" class="screen-panel" role="tabpanel" aria-labelledby="tab-appletv" hidden>
+            <div class="single-device-showcase">
+              <img
+                class="tv-img"
+                src="../images/app/appletv-live-sports.webp"
+                alt="What's On Live on Apple TV showing big-screen sports grid"
+                width="1200"
+                height="683"
+                loading="lazy"
+              />
+              <div class="single-device-caption">
+                <h3>Made for the Big Screen</h3>
+                <p>
+                  Navigate with the Siri Remote, zap channels directly inside fullscreen playback,
+                  toggle hardware deinterlacing or aspect-fill, and sync automatically via iCloud.
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="features" class="section">
+        <div class="container">
+          <div class="section-header">
+            <span class="section-kicker">Core Capabilities</span>
+            <h2 class="section-title">Everything You Need for Game Day</h2>
+            <p class="section-sub">
+              Designed to answer “what’s on right now?” in seconds—and take you straight to the feed
+              when you connect your own playlist.
+            </p>
+          </div>
+
+          <div class="bento-grid">
+            <article class="bento-card">
+              <span class="bento-icon" aria-hidden="true">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <circle cx="12" cy="12" r="2" />
+                  <path d="M16.24 7.76a6 6 0 0 1 0 8.49m-8.48-.01a6 6 0 0 1 0-8.49m11.31-2.82a10 10 0 0 1 0 14.14m-14.14 0a10 10 0 0 1 0-14.14" />
+                </svg>
+              </span>
+              <h3>Instant Sports Guide</h3>
+              <p>
+                Open the app and see Editor’s Picks, live matches, and schedules across US, UK, CA,
+                FR, ES, PT, DE, and more—no sign-in required.
+              </p>
+            </article>
+
+            <article class="bento-card">
+              <span class="bento-icon" aria-hidden="true">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" />
+                  <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" />
+                </svg>
+              </span>
+              <h3>Automatic Channel Matching</h3>
+              <p>
+                Connect your Xtream server or M3U playlist and matches automatically resolve to the
+                right channels in your personal lineup.
+              </p>
+            </article>
+
+            <article class="bento-card">
+              <span class="bento-icon" aria-hidden="true">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <polygon points="6 3 20 12 6 21 6 3" />
+                </svg>
+              </span>
+              <h3>Dual Playback Engines</h3>
+              <p>
+                Pick native AVPlayer for HLS, AirPlay, and Picture in Picture, or VLC for MPEG-TS
+                and interlaced streams with hardware deinterlacing.
+              </p>
+            </article>
+
+            <article class="bento-card">
+              <span class="bento-icon" aria-hidden="true">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <rect x="3" y="4" width="18" height="18" rx="2" />
+                  <path d="M3 10h18M9 4v18" />
+                </svg>
+              </span>
+              <h3>Favorites Timeline &amp; Fallback</h3>
+              <p>
+                Pin go-to channels into a live EPG timeline grid and rely on automatic multi-server
+                fallback when one feed stalls.
+              </p>
+            </article>
+
+            <article class="bento-card">
+              <span class="bento-icon" aria-hidden="true">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z" />
+                </svg>
+              </span>
+              <h3>Private iCloud Sync</h3>
+              <p>
+                Encrypted server credentials, category selections, favorites, and preferred regions
+                sync via your private CloudKit database across all your devices.
+              </p>
+            </article>
+
+            <article class="bento-card">
+              <span class="bento-icon" aria-hidden="true">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z" />
+                </svg>
+              </span>
+              <h3>Private by Design</h3>
+              <p>
+                No accounts, no ads, and zero third-party analytics or crash SDKs. Playback connects
+                directly to the server you configure.
+              </p>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <section id="how-it-works" class="section">
+        <div class="container">
+          <div class="section-header">
+            <span class="section-kicker">Quick Setup</span>
+            <h2 class="section-title">From Kickoff Time to Fullscreen in Seconds</h2>
+          </div>
+
+          <div class="steps-grid">
+            <article class="step-card">
+              <span class="step-num">01</span>
+              <h3>Browse Right Away</h3>
+              <p>
+                Open What’s On Live to view today’s Editor’s Picks, live sports, and upcoming
+                broadcast channels by country immediately.
+              </p>
+            </article>
+
+            <article class="step-card">
+              <span class="step-num">02</span>
+              <h3>Connect Your Server (Optional)</h3>
+              <p>
+                Add an Xtream server or M3U playlist in Settings and choose which channel categories
+                to sync into your guide.
+              </p>
+            </article>
+
+            <article class="step-card">
+              <span class="step-num">03</span>
+              <h3>Watch on Any Apple Screen</h3>
+              <p>
+                Tap any matched game or channel to start watching on iPhone, float PiP on iPad, or
+                pick up right where you left off on Apple TV.
+              </p>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <section class="section">
+        <div class="container">
+          <div class="notice-card">
+            <span class="notice-icon" aria-hidden="true">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="10" />
+                <path d="M12 16v-4M12 8h.01" />
+              </svg>
+            </span>
+            <div>
+              <h2>Bring Your Own Server</h2>
+              <p>
+                <strong>What’s On Live</strong> is strictly a sports broadcast schedule guide and
+                Bring-Your-Own-Server media player. It does not provide, host, endorse, or include
+                any television channels, playlists, or video streams.
+              </p>
+            </div>
+          </div>
+
+          <div class="bottom-cta">
+            <img
+              class="bottom-cta-icon"
+              src="../images/app-icon.png"
+              alt=""
+              width="56"
+              height="56"
+              loading="lazy"
+            />
+            <h2>Get the guide on every screen</h2>
+            <p>
+              Currently in App Store review for iPhone, iPad, and Apple TV. Browse today’s live
+              sports schedule on the web right now.
+            </p>
+            <div class="cta-row">
+              <a class="btn btn-appstore" href="#app-store-cta">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                  <path d="M18.71 19.5c-.83 1.24-1.71 2.45-3.05 2.47-1.34.03-1.77-.79-3.29-.79-1.53 0-2 .77-3.27.82-1.31.05-2.3-1.32-3.14-2.53C4.25 17 2.94 12.45 4.7 9.39c.87-1.52 2.43-2.48 4.12-2.51 1.28-.02 2.5.87 3.29.87.78 0 2.26-1.07 3.81-.91.65.03 2.47.26 3.64 1.98-.09.06-2.17 1.28-2.15 3.81.03 3.02 2.65 4.03 2.68 4.04-.03.07-.42 1.44-1.38 2.83M15.97 6.33c.64-.78 1.08-1.86.96-2.94-.93.04-2.06.62-2.72 1.4-.58.68-1.1 1.79-.96 2.84 1.04.08 2.08-.52 2.72-1.3" />
+                </svg>
+                <span class="btn-appstore-text">
+                  <span class="btn-appstore-sub">Coming Soon on the</span>
+                  <span class="btn-appstore-main">App Store</span>
+                </span>
+                <span class="btn-review-tag">In Review</span>
+              </a>
+              <a class="btn btn-secondary" href="/">Open Web Guide &rarr;</a>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <div class="container footer-inner">
+        <span>What’s On Live &middot; Powered by <a href="/">heywhatson.tv</a></span>
+        <div class="footer-links">
+          <a href="/">Live Guide</a>
+          <a href="/support/">Support &amp; FAQ</a>
+          <a href="/privacy/">Privacy Policy</a>
+          <a href="https://github.com/pmusaraj/whatson" target="_blank" rel="noreferrer">GitHub</a>
+        </div>
+      </div>
+    </footer>
+
+    <script>
+      (() => {
+        const tabs = Array.from(document.querySelectorAll('[data-device-tab]'));
+        const panels = new Map(
+          tabs.map((tab) => [tab.dataset.deviceTab, document.getElementById(tab.getAttribute('aria-controls'))])
+        );
+        for (const tab of tabs) {
+          tab.addEventListener('click', () => {
+            const target = tab.dataset.deviceTab;
+            for (const item of tabs) {
+              const active = item.dataset.deviceTab === target;
+              item.setAttribute('aria-selected', String(active));
+            }
+            for (const [key, panel] of panels.entries()) {
+              if (panel) panel.hidden = key !== target;
+            }
+          });
+        }
+      })();
+    </script>
+  </body>
+</html>
