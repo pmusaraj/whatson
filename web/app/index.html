@@ -17,7 +17,7 @@
     <link rel="preload" href="../fonts/InterVariable.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="icon" type="image/png" href="../images/favicon-64.png" />
     <link rel="apple-touch-icon" href="../images/app-icon.png" />
-    <link rel="stylesheet" href="app-page.css?v=4" />
+    <link rel="stylesheet" href="app-page.css?v=5" />
   </head>
   <body>
     <main>
@@ -89,7 +89,7 @@
             <div class="device-stage">
               <img
                 class="hero-phone-back"
-                src="../images/app/iphone-playback.webp"
+                src="../images/app/iphone-playback.webp?v=2"
                 alt=""
                 width="640"
                 height="1352"
@@ -148,7 +148,12 @@
 
           <div id="panel-iphone" class="screen-panel" role="tabpanel" aria-labelledby="tab-iphone">
             <div class="iphone-gallery">
-              <article class="gallery-card">
+              <button
+                class="gallery-card"
+                type="button"
+                data-lightbox-src="../images/app/iphone-live-sports.webp?v=2"
+                data-lightbox-label="iPhone · Live Sports"
+              >
                 <img
                   src="../images/app/iphone-live-sports.webp?v=2"
                   alt="iPhone Live Sports screen"
@@ -157,9 +162,14 @@
                   loading="lazy"
                 />
                 <span class="gallery-label">Live Sports</span>
-              </article>
+              </button>
 
-              <article class="gallery-card">
+              <button
+                class="gallery-card"
+                type="button"
+                data-lightbox-src="../images/app/iphone-channels.webp"
+                data-lightbox-label="iPhone · Channels"
+              >
                 <img
                   src="../images/app/iphone-channels.webp"
                   alt="iPhone Channels browser screen"
@@ -168,9 +178,14 @@
                   loading="lazy"
                 />
                 <span class="gallery-label">Channels</span>
-              </article>
+              </button>
 
-              <article class="gallery-card">
+              <button
+                class="gallery-card"
+                type="button"
+                data-lightbox-src="../images/app/iphone-favorites.webp"
+                data-lightbox-label="iPhone · Favorites"
+              >
                 <img
                   src="../images/app/iphone-favorites.webp"
                   alt="iPhone Favorites TV Guide screen"
@@ -179,45 +194,164 @@
                   loading="lazy"
                 />
                 <span class="gallery-label">Favorites</span>
-              </article>
+              </button>
 
-              <article class="gallery-card">
+              <button
+                class="gallery-card"
+                type="button"
+                data-lightbox-src="../images/app/iphone-playback.webp?v=2"
+                data-lightbox-label="iPhone · Playback"
+              >
                 <img
-                  src="../images/app/iphone-playback.webp"
-                  alt="iPhone Playback screen"
+                  src="../images/app/iphone-playback.webp?v=2"
+                  alt="iPhone Live Event Playback screen"
                   width="640"
                   height="1352"
                   loading="lazy"
                 />
                 <span class="gallery-label">Playback</span>
-              </article>
+              </button>
             </div>
           </div>
 
           <div id="panel-ipad" class="screen-panel" role="tabpanel" aria-labelledby="tab-ipad" hidden>
-            <div class="single-device-showcase">
-              <img
-                class="ipad-img"
-                src="../images/app/ipad-live-sports.webp?v=2"
-                alt="What's On Live on iPad"
-                width="900"
-                height="1186"
-                loading="lazy"
-              />
+            <div class="ipad-gallery">
+              <button
+                class="gallery-card"
+                type="button"
+                data-lightbox-src="../images/app/ipad-live-sports.webp?v=2"
+                data-lightbox-label="iPad · Live Sports"
+              >
+                <img
+                  src="../images/app/ipad-live-sports.webp?v=2"
+                  alt="iPad Live Sports screen"
+                  width="900"
+                  height="1186"
+                  loading="lazy"
+                />
+                <span class="gallery-label">Live Sports</span>
+              </button>
+
+              <button
+                class="gallery-card"
+                type="button"
+                data-lightbox-src="../images/app/ipad-channels.webp"
+                data-lightbox-label="iPad · Channels"
+              >
+                <img
+                  src="../images/app/ipad-channels.webp"
+                  alt="iPad Channels browser screen"
+                  width="900"
+                  height="1186"
+                  loading="lazy"
+                />
+                <span class="gallery-label">Channels</span>
+              </button>
+
+              <button
+                class="gallery-card"
+                type="button"
+                data-lightbox-src="../images/app/ipad-favorites.webp"
+                data-lightbox-label="iPad · Favorites"
+              >
+                <img
+                  src="../images/app/ipad-favorites.webp"
+                  alt="iPad Favorites TV Guide screen"
+                  width="900"
+                  height="1186"
+                  loading="lazy"
+                />
+                <span class="gallery-label">Favorites</span>
+              </button>
+
+              <button
+                class="gallery-card"
+                type="button"
+                data-lightbox-src="../images/app/ipad-playback.webp"
+                data-lightbox-label="iPad · Playback"
+              >
+                <img
+                  src="../images/app/ipad-playback.webp"
+                  alt="iPad Live Event Playback screen"
+                  width="900"
+                  height="1186"
+                  loading="lazy"
+                />
+                <span class="gallery-label">Playback</span>
+              </button>
+            </div>
+            <div class="panel-footer">
               <p class="single-device-status">iPhone &amp; iPad — available now</p>
             </div>
           </div>
 
           <div id="panel-appletv" class="screen-panel" role="tabpanel" aria-labelledby="tab-appletv" hidden>
-            <div class="single-device-showcase">
-              <img
-                class="tv-img"
-                src="../images/app/appletv-live-sports.webp"
-                alt="What's On Live on Apple TV"
-                width="1200"
-                height="683"
-                loading="lazy"
-              />
+            <div class="tv-gallery">
+              <button
+                class="gallery-card"
+                type="button"
+                data-lightbox-src="../images/app/appletv-live-sports.webp?v=2"
+                data-lightbox-label="Apple TV · Live Sports"
+              >
+                <img
+                  src="../images/app/appletv-live-sports.webp?v=2"
+                  alt="Apple TV Live Sports screen"
+                  width="1200"
+                  height="683"
+                  loading="lazy"
+                />
+                <span class="gallery-label">Live Sports</span>
+              </button>
+
+              <button
+                class="gallery-card"
+                type="button"
+                data-lightbox-src="../images/app/appletv-channels.webp"
+                data-lightbox-label="Apple TV · Channels"
+              >
+                <img
+                  src="../images/app/appletv-channels.webp"
+                  alt="Apple TV Channels browser screen"
+                  width="1200"
+                  height="683"
+                  loading="lazy"
+                />
+                <span class="gallery-label">Channels</span>
+              </button>
+
+              <button
+                class="gallery-card"
+                type="button"
+                data-lightbox-src="../images/app/appletv-favorites.webp"
+                data-lightbox-label="Apple TV · Favorites"
+              >
+                <img
+                  src="../images/app/appletv-favorites.webp"
+                  alt="Apple TV Favorites TV Guide screen"
+                  width="1200"
+                  height="683"
+                  loading="lazy"
+                />
+                <span class="gallery-label">Favorites</span>
+              </button>
+
+              <button
+                class="gallery-card"
+                type="button"
+                data-lightbox-src="../images/app/appletv-playback.webp"
+                data-lightbox-label="Apple TV · Playback"
+              >
+                <img
+                  src="../images/app/appletv-playback.webp"
+                  alt="Apple TV Live Event Playback screen"
+                  width="1200"
+                  height="683"
+                  loading="lazy"
+                />
+                <span class="gallery-label">Playback</span>
+              </button>
+            </div>
+            <div class="panel-footer">
               <p class="single-device-status">Apple TV — now in beta testing</p>
               <a
                 class="btn btn-appletv btn-appletv-tab"
@@ -275,6 +409,14 @@
       </div>
     </footer>
 
+    <dialog id="screenshot-lightbox" class="lightbox" aria-label="Screenshot preview">
+      <div class="lightbox-frame">
+        <button id="lightbox-close" class="lightbox-close" type="button" aria-label="Close preview">&times;</button>
+        <div id="lightbox-media" class="lightbox-media"></div>
+        <p id="lightbox-caption" class="lightbox-caption"></p>
+      </div>
+    </dialog>
+
     <script>
       (() => {
         const tabs = Array.from(document.querySelectorAll('[data-device-tab]'));
@@ -290,6 +432,39 @@
             for (const [key, panel] of panels.entries()) {
               if (panel) panel.hidden = key !== target;
             }
+          });
+        }
+
+        const lightbox = document.getElementById('screenshot-lightbox');
+        const lightboxMedia = document.getElementById('lightbox-media');
+        const lightboxCaption = document.getElementById('lightbox-caption');
+        const lightboxClose = document.getElementById('lightbox-close');
+        if (lightbox && lightboxMedia && lightboxCaption) {
+          for (const card of document.querySelectorAll('[data-lightbox-src]')) {
+            card.addEventListener('click', () => {
+              const sourceImg = card.querySelector('img');
+              const img = document.createElement('img');
+              img.src = card.dataset.lightboxSrc;
+              img.alt = sourceImg ? sourceImg.alt : (card.dataset.lightboxLabel || '');
+              lightboxMedia.replaceChildren(img);
+              lightboxCaption.textContent = card.dataset.lightboxLabel || '';
+              lightbox.showModal();
+            });
+          }
+
+          if (lightboxClose) {
+            lightboxClose.addEventListener('click', () => lightbox.close());
+          }
+
+          lightbox.addEventListener('click', (event) => {
+            if (event.target === lightbox) {
+              lightbox.close();
+            }
+          });
+
+          lightbox.addEventListener('close', () => {
+            lightboxMedia.replaceChildren();
+            lightboxCaption.textContent = '';
           });
         }
 
