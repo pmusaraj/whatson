@@ -171,7 +171,7 @@ a {
   flex-wrap: wrap;
   align-items: center;
   gap: 12px;
-  margin-bottom: 0;
+  margin-bottom: 14px;
 }
 
 .btn {
@@ -207,8 +207,7 @@ a {
   box-shadow: 0 14px 34px rgba(0, 0, 0, 0.48), 0 0 32px rgba(99, 102, 241, 0.38);
 }
 
-.btn-appstore-text,
-.btn-appletv-text {
+.btn-appstore-text {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
@@ -222,31 +221,29 @@ a {
   color: #424b6e;
 }
 
-.btn-appstore-main,
-.btn-appletv-main {
+.btn-appstore-main {
   font-size: 1rem;
   font-weight: 750;
   letter-spacing: -0.02em;
 }
 
-.btn-appletv {
+.btn-secondary {
   background: linear-gradient(180deg, rgba(46, 54, 118, 0.52) 0%, rgba(26, 32, 72, 0.72) 100%);
   color: var(--ink-warm);
   border: 1px solid rgba(129, 140, 248, 0.42);
   box-shadow: 0 10px 28px rgba(0, 0, 0, 0.35), 0 0 22px rgba(99, 102, 241, 0.16);
 }
 
-.btn-appletv:hover {
+.btn-secondary:hover {
   transform: translateY(-1px);
   border-color: rgba(165, 180, 252, 0.7);
   box-shadow: 0 14px 34px rgba(0, 0, 0, 0.45), 0 0 28px rgba(99, 102, 241, 0.3);
 }
 
-.btn-appletv-sub {
-  font-size: 0.68rem;
-  font-weight: 600;
-  letter-spacing: 0.02em;
-  color: #b7c5e8;
+.availability-note {
+  margin: 0;
+  font-size: 0.86rem;
+  color: var(--muted);
 }
 
 /* Hero Device Composition */
@@ -436,7 +433,7 @@ a {
   color: var(--muted);
 }
 
-.btn-appletv-tab {
+.btn-tab-cta {
   margin-top: 14px;
   min-height: 44px;
   padding: 10px 20px;
