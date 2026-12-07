@@ -1104,9 +1104,9 @@ function pickDisplayTitle(pick) {
   for (const name of labels) {
     const label = name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
     const stripped = title
-      .replace(new RegExp(`^${label}\\s*[:\\u2014\\u2013-]\\s*`, "i"), "")
-      .replace(new RegExp(`\\s*(?:\u2014|\u2013|-)\\s*${label}$|\\s*\\(${label}\\)$`, "i"), "");
-    if (stripped !== title) return stripped;
+      .replace(new RegExp(`^(?:uefa\\s+)?${label}\\s*[:\\u2014\\u2013-]\\s*`, "i"), "")
+      .replace(new RegExp(`\\s*(?:\u2014|\u2013|-)\\s*(?:uefa\\s+)?${label}$|\\s*\\((?:uefa\\s+)?${label}\\)$`, "i"), "");
+    if (stripped && stripped !== title) return stripped;
   }
   return title;
 }

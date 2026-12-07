@@ -254,6 +254,61 @@ for (const scenario of [
 """
         subprocess.run(["node", "-e", script], cwd=Path(__file__).resolve().parents[1], check=True)
 
+    def test_editor_picks_trim_uefa_champions_league_prefix_in_grid_teams(self):
+        script = r"""
+process.env.TZ = 'UTC';
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const vm = require('node:vm');
+const app = fs.readFileSync('web/app.js', 'utf8');
+const startAt = '2026-09-15T19:00:00Z', endAt = '2026-09-15T21:00:00Z';
+const program = { title: 'UEFA Champions League 26/27 - Barcelona x Man. City', startAt, endAt };
+const channels = [{ id: 'dazn1', name: 'DAZN 1', programs: [program] }];
+const basePick = {
+  highlightType: 'liveSport',
+  sportType: 'Football',
+  competition: 'Champions League',
+  startAt,
+  endAt,
+  channels: [{ country: 'PT', channelId: 'dazn1', sourceTitle: program.title, startAt, endAt }],
+};
+const context = {
+  state: {
+    now: new Date('2026-09-14T12:00:00Z'),
+    editorPicks: [],
+    countryDataByCode: new Map([['PT', { country: 'PT', channels, duplicateChannelAliases: {} }]]),
+  },
+  els: { editorPicks: {}, editorPicksList: {} },
+  normalizeSearchText: value => String(value || '').toLowerCase(),
+  channelKey: (country, id) => `${country}:${id}`,
+  isOverlappingDuplicate: () => false,
+  isPreviewTheme: () => false,
+  escapeHtml: value => String(value ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'),
+  formatTime: value => new Date(value).toISOString(),
+  formatGridTickTime: value => new Date(value).toISOString(),
+  flagEmoji: value => value,
+};
+vm.createContext(context);
+vm.runInContext(app.slice(app.indexOf('const SPORT_BUCKETS ='), app.indexOf('function isLiveSportsProgram(')), context);
+vm.runInContext(app.slice(app.indexOf('function resolvedEditorPicks()'), app.indexOf('function setLiveSportsOpen(')), context);
+for (const title of ['UEFA Champions League: Barcelona vs Manchester City', 'Barcelona vs Manchester City']) {
+  const pick = { ...basePick, title };
+  assert.equal(vm.runInContext(`pickDisplayTitle(${JSON.stringify(pick)})`, context), 'Barcelona vs Manchester City');
+  assert.deepEqual(
+    JSON.parse(vm.runInContext(`JSON.stringify(editorPickTeams(${JSON.stringify(pick)}))`, context)),
+    { home: 'Barcelona', away: 'Manchester City' }
+  );
+  context.state.editorPicks = [pick];
+  vm.runInContext('renderEditorPicks()', context);
+  const html = context.els.editorPicksList.innerHTML;
+  assert.ok(html.includes('Champions League</span>'));
+  assert.ok(html.includes('>Barcelona</span>'));
+  assert.ok(html.includes('>Manchester City</span>'));
+  assert.ok(!html.includes('>UEFA Champions League: Barcelona</span>'));
+}
+"""
+        subprocess.run(["node", "-e", script], cwd=Path(__file__).resolve().parents[1], check=True)
+
     def test_editor_picks_expire_without_reload(self):
         app = (Path(__file__).resolve().parents[1] / "web" / "app.js").read_text(encoding="utf-8")
 

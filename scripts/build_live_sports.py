@@ -69,6 +69,14 @@ WRAPPER_STRIP_RE = re.compile(
     r"^(?:live|en direct|en directo|en vivo|ao vivo|em direto|directo|direto|diretta|canl[ıi])\s*[:\-–—|]+\s*",
     re.I,
 )
+UEFA_CHAMPIONS_LEAGUE_PREFIX_RE = re.compile(r"^UEFA\s+Champions\s+League\s*:\s*", re.I)
+
+
+def clean_event_title(title: str) -> str:
+    """Strip a leading 'UEFA Champions League:' prefix from an event title."""
+    cleaned = title.strip()
+    trimmed = UEFA_CHAMPIONS_LEAGUE_PREFIX_RE.sub("", cleaned).strip()
+    return trimmed or cleaned
 
 
 def parse_time(value: str) -> datetime:
@@ -96,8 +104,8 @@ def display_title(title: str, subtitle: str | None) -> str:
     clean_title = title.strip()
     clean_sub = (subtitle or "").strip()
     if clean_sub and extract_matchup_key(clean_sub) and not extract_matchup_key(clean_title):
-        return f"{clean_title}: {clean_sub}"
-    return clean_title
+        return clean_event_title(f"{clean_title}: {clean_sub}")
+    return clean_event_title(clean_title)
 
 
 def fallback_event_key(title: str, subtitle: str | None, sport_type: str | None) -> tuple[str, ...]:

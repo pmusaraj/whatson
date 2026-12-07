@@ -51,3 +51,19 @@ class EditorPicksHtmlTest(unittest.TestCase):
         empty = picks_html.build_html(result, [], now)
         self.assertNotIn('class="editor-pick-result"', empty)
         self.assertIn("aria-label=\"Editor's Picks\" hidden", empty)
+
+    def test_trims_uefa_champions_league_prefix_in_grid_teams(self):
+        now = datetime(2026, 9, 14, 12, tzinfo=timezone.utc)
+        for title in ("UEFA Champions League: Barcelona vs Manchester City", "Barcelona vs Manchester City"):
+            with self.subTest(title=title):
+                html = picks_html.render_picks([{
+                    "title": title,
+                    "competition": "Champions League",
+                    "highlightType": "liveSport",
+                    "startAt": "2026-09-14T19:00:00Z",
+                    "channels": [{"country": "PT", "channelName": "DAZN 1", "endAt": "2026-09-14T21:00:00Z"}],
+                }], now)
+                self.assertIn("Champions League</span>", html)
+                self.assertIn(">Barcelona</span>", html)
+                self.assertIn(">Manchester City</span>", html)
+                self.assertNotIn("UEFA Champions League: Barcelona", html)

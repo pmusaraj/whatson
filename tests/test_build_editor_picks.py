@@ -760,6 +760,97 @@ class BuildEditorPicksTest(unittest.TestCase):
                 self.assertTrue((out / "US.json").exists())
                 self.assertTrue((out / "premium-US.json").exists())
 
+    def test_trims_uefa_champions_league_prefix_from_event_titles(self):
+        candidates = [
+            {
+                **self.program("UEFA Champions League 26/27 - Barcelona x Man. City (Direto)", "2026-09-04T18:00:00Z"),
+                "id": "event-1",
+                "channelId": "dazn1",
+                "channelName": "DAZN 1",
+                "competition": None,
+                "highlightType": "liveSport",
+            },
+            {
+                **self.program("Barcelona x Manchester City", "2026-09-04T18:00:00Z"),
+                "id": "event-2",
+                "channelId": "tnt1",
+                "channelName": "TNT Sports 1",
+                "competition": "Champions League",
+                "highlightType": "liveSport",
+            },
+            {
+                **self.program("Arsenal x Real Madrid", "2026-09-04T20:00:00Z"),
+                "id": "event-3",
+                "channelId": "dazn2",
+                "channelName": "DAZN 2",
+                "competition": None,
+                "highlightType": "liveSport",
+            },
+            {
+                **self.program("1st Test, Day 2: Australia v New Zealand", "2026-09-04T21:00:00Z", end="2026-09-04T23:00:00Z"),
+                "id": "event-4",
+                "channelId": "tnt2",
+                "channelName": "TNT Sports 2",
+                "sportType": "Cricket",
+                "categories": ["Sports", "Cricket"],
+                "competition": None,
+                "highlightType": "liveSport",
+            },
+            {
+                **self.program("UEFA Champions League:", "2026-09-04T22:00:00Z", end="2026-09-04T23:59:00Z"),
+                "id": "event-5",
+                "channelId": "dazn3",
+                "channelName": "DAZN 3",
+                "competition": None,
+                "highlightType": "liveSport",
+            },
+        ]
+
+        selected = build_editor_picks.validate_selection(
+            json.dumps({
+                "picks": [
+                    {"title": "UEFA Champions League: Barcelona vs Manchester City", "pick_ids": ["event-1", "event-2"]},
+                    {"title": "uefa champions league: Arsenal vs Real Madrid", "pick_ids": ["event-3"]},
+                    {"title": "UEFA Champions League: First Test, Day 2: Australia vs New Zealand", "pick_ids": ["event-4"]},
+                    {"title": "UEFA Champions League:", "pick_ids": ["event-5"]},
+                ]
+            }),
+            candidates,
+        )
+
+        self.assertEqual(selected[0]["title"], "Barcelona vs Manchester City")
+        self.assertEqual(selected[0]["competition"], "Champions League")
+        self.assertEqual(
+            [ch["sourceTitle"] for ch in selected[0]["channels"]],
+            ["UEFA Champions League 26/27 - Barcelona x Man. City (Direto)", "Barcelona x Manchester City"],
+        )
+
+        self.assertEqual(selected[1]["title"], "Arsenal vs Real Madrid")
+        self.assertEqual(selected[1]["competition"], "Champions League")
+        self.assertEqual(selected[1]["channels"][0]["sourceTitle"], "Arsenal x Real Madrid")
+
+        self.assertEqual(selected[2]["title"], "First Test, Day 2: Australia vs New Zealand")
+        self.assertIsNone(selected[2]["competition"])
+
+        self.assertEqual(selected[3]["title"], "UEFA Champions League:")
+
+        direct_pick = {
+            **self.program("UEFA Champions League: Liverpool vs Porto", "2026-09-04T19:00:00Z"),
+            "competition": None,
+            "highlightType": "liveSport",
+            "channels": [{"country": "UK", "channelId": "tnt", "channelName": "TNT Sports 1", "sourceTitle": "UEFA Champions League: Liverpool v Porto", "startAt": "2026-09-04T19:00:00Z", "endAt": "2026-09-04T21:00:00Z"}],
+        }
+        with tempfile.TemporaryDirectory() as tmp:
+            output = Path(tmp) / "editors-picks.json"
+            build_editor_picks.write_output([direct_pick], self.now, output)
+            written = json.loads(output.read_text(encoding="utf-8"))["picks"]
+
+        self.assertEqual(written[0]["title"], "Liverpool vs Porto")
+        self.assertEqual(written[0]["competition"], "Champions League")
+        self.assertEqual(written[0]["channels"][0]["sourceTitle"], "UEFA Champions League: Liverpool v Porto")
+        self.assertEqual(direct_pick["title"], "UEFA Champions League: Liverpool vs Porto")
+        self.assertIsNone(direct_pick["competition"])
+
     def program(self, title, start, end="2026-09-04T21:00:00Z"):
         return {
             "title": title,

@@ -288,6 +288,52 @@ class BuildLiveSportsTest(unittest.TestCase):
 
         self.assertEqual([event["title"] for event in payload["picks"]], ["Team Inside vs Team B"])
 
+    def test_trims_uefa_champions_league_prefix_from_event_titles(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            data_dir = Path(tmp)
+            self._write_payload(
+                data_dir,
+                "premium-UK.json",
+                "UK",
+                [
+                    {
+                        "id": "TNTSports1.uk",
+                        "name": "TNT Sports 1",
+                        "programs": [
+                            {
+                                "title": "UEFA Champions League: Arsenal vs Real Madrid",
+                                "sportType": "Football",
+                                "competition": "Champions League",
+                                "isLive": True,
+                                "startAt": "2026-09-18T18:00:00Z",
+                                "endAt": "2026-09-18T20:00:00Z",
+                            },
+                            {
+                                "title": "UEFA Champions League",
+                                "subtitle": "Barcelona vs Man City",
+                                "sportType": "Football",
+                                "competition": "Champions League",
+                                "isLive": True,
+                                "startAt": "2026-09-18T20:00:00Z",
+                                "endAt": "2026-09-18T22:00:00Z",
+                            },
+                        ],
+                    }
+                ],
+            )
+
+            payload = build_live_sports.build_live_sports_payload(data_dir, now=self.now)
+
+        self.assertEqual(
+            [event["title"] for event in payload["picks"]],
+            ["Arsenal vs Real Madrid", "Barcelona vs Man City"],
+        )
+        self.assertEqual([event["competition"] for event in payload["picks"]], ["Champions League", "Champions League"])
+        self.assertEqual(
+            [event["channels"][0]["sourceTitle"] for event in payload["picks"]],
+            ["UEFA Champions League: Arsenal vs Real Madrid", "UEFA Champions League"],
+        )
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -66,10 +66,11 @@ def display_title(pick):
         return pick["title"]
     import re
     label = re.escape(league[0])
-    title = re.sub(r"^" + label + r"\s*[:\u2014\u2013-]" + r"\s*", "", pick["title"], flags=re.I)
-    if title != pick["title"]:
+    title = re.sub(r"^(?:uefa\s+)?" + label + r"\s*[:\u2014\u2013-]\s*", "", pick["title"], flags=re.I)
+    if title and title != pick["title"]:
         return title
-    return re.sub(r"\s*(?:\u2014|\u2013|-)\s*" + label + r"$|\s*\(" + label + r"\)$", "", pick["title"], flags=re.I)
+    stripped = re.sub(r"\s*(?:\u2014|\u2013|-)\s*(?:uefa\s+)?" + label + r"$|\s*\((?:uefa\s+)?" + label + r"\)$", "", pick["title"], flags=re.I)
+    return stripped or pick["title"]
 
 
 CREST_COLORS = ["#126e5a", "#1d4fa3", "#a32323", "#8a4b00", "#4a2d8a", "#0e6e8c", "#7a3b00"]
