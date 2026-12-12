@@ -452,6 +452,160 @@ class BuildLiveSportsTest(unittest.TestCase):
         self.assertEqual(by_matchup["alaves|levante"]["competition"], "LaLiga")
         self.assertEqual(by_matchup["alaves|levante"]["channels"][0]["startAt"], "2026-12-12T13:00:00Z")
 
+    def test_excludes_darts_snooker_ncaa_and_water_sports(self):
+        start = "2026-09-18T15:00:00Z"
+        end = "2026-09-18T17:00:00Z"
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            self._write_payload(
+                root,
+                "premium-UK.json",
+                "UK",
+                [
+                    {
+                        "id": "SkySportsMainEvent.uk",
+                        "name": "Sky Sports Main Event",
+                        "programs": [
+                            {
+                                "title": "World Darts Championship",
+                                "subtitle": "Day 2",
+                                "sportType": "Darts",
+                                "competition": "Formula 1",
+                                "categories": ["Darts"],
+                                "isLive": True,
+                                "startAt": start,
+                                "endAt": end,
+                            },
+                            {
+                                "title": "Live Snooker: Shoot Out",
+                                "sportType": "Snooker",
+                                "categories": ["Snooker"],
+                                "isLive": True,
+                                "startAt": start,
+                                "endAt": end,
+                            },
+                            {
+                                "title": "Live: Ultimate Pool",
+                                "subtitle": "Group 2",
+                                "sportType": "Snooker",
+                                "categories": ["Sports"],
+                                "isLive": True,
+                                "startAt": start,
+                                "endAt": end,
+                            },
+                            {
+                                "title": "College Basketball: Louisville at Kentucky",
+                                "sportType": "Basketball",
+                                "competition": "NCAA",
+                                "isLive": True,
+                                "startAt": start,
+                                "endAt": end,
+                            },
+                            {
+                                "title": "College Hockey: Minnesota-Duluth at North Dakota",
+                                "sportType": "Hockey",
+                                "competition": "NCAA",
+                                "isLive": True,
+                                "startAt": start,
+                                "endAt": end,
+                            },
+                            {
+                                "title": "Women's College Soccer: NCAA Tournament",
+                                "sportType": "Football",
+                                "competition": "NCAA",
+                                "isLive": True,
+                                "startAt": start,
+                                "endAt": end,
+                            },
+                            {
+                                "title": "Voile : Grand Prix d'Abu Dhabi",
+                                "sportType": "Watersports",
+                                "competition": "SailGP",
+                                "isLive": True,
+                                "startAt": start,
+                                "endAt": end,
+                            },
+                            {
+                                "title": "Swimming World Championships",
+                                "sportType": "Sports",
+                                "categories": ["Swimming"],
+                                "isLive": True,
+                                "startAt": start,
+                                "endAt": end,
+                            },
+                            {
+                                "title": "Olympic Diving Final",
+                                "sportType": "Sports",
+                                "isLive": True,
+                                "startAt": start,
+                                "endAt": end,
+                            },
+                            {
+                                "title": "World Rowing Cup",
+                                "sportType": "Sports",
+                                "isLive": True,
+                                "startAt": start,
+                                "endAt": end,
+                            },
+                            {
+                                "title": "WSL Surfing Pipeline",
+                                "sportType": "Sports",
+                                "isLive": True,
+                                "startAt": start,
+                                "endAt": end,
+                            },
+                            {
+                                "title": "Water Polo Final",
+                                "sportType": "Sports",
+                                "isLive": True,
+                                "startAt": start,
+                                "endAt": end,
+                            },
+                            {
+                                "title": "Liverpool vs Chelsea",
+                                "description": "Live Premier League clash after a diving header.",
+                                "sportType": "Football",
+                                "competition": "Premier League",
+                                "isLive": True,
+                                "startAt": start,
+                                "endAt": end,
+                            },
+                            {
+                                "title": "Lakers vs Celtics",
+                                "sportType": "Basketball",
+                                "competition": "NBA",
+                                "isLive": True,
+                                "startAt": start,
+                                "endAt": end,
+                            },
+                            {
+                                "title": "Oilers vs Senators",
+                                "sportType": "Hockey",
+                                "competition": "NHL",
+                                "isLive": True,
+                                "startAt": start,
+                                "endAt": end,
+                            },
+                            {
+                                "title": "Cardiff vs Bath",
+                                "subtitle": "Pool B",
+                                "sportType": "Rugby",
+                                "isLive": True,
+                                "startAt": start,
+                                "endAt": end,
+                            },
+                        ],
+                    }
+                ],
+            )
+            payload = build_live_sports.build_live_sports_payload(root, now=self.now)
+
+        titles = {event["title"] for event in payload["picks"]}
+        self.assertEqual(
+            titles,
+            {"Liverpool vs Chelsea", "Lakers vs Celtics", "Oilers vs Senators", "Cardiff vs Bath"},
+        )
+
 
 if __name__ == "__main__":
     unittest.main()

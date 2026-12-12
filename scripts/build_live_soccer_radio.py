@@ -16,11 +16,13 @@ try:
     from build_web_data import (
         _competition_from_espn_season_slug,
         extract_matchup_key,
+        is_excluded_pick_sport,
     )
 except ModuleNotFoundError:
     from scripts.build_web_data import (
         _competition_from_espn_season_slug,
         extract_matchup_key,
+        is_excluded_pick_sport,
     )
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -82,6 +84,15 @@ SOCCER_COMPETITIONS = {
     "fa women's super league",
 }
 
+NON_SOCCER_EVENT_RE = re.compile(
+    r"\b(?:"
+    r"wse|ehf|cev|len|fiba|hockey|hoquei|patins|roller|futsal|"
+    r"handball|basketball|volleyball|rugby|american\s+football|"
+    r"nfl|nhl|nba|mlb|water\s*polo|lacrosse|cricket|tennis|golf|champions\s+cup"
+    r")\b",
+    re.I,
+)
+
 
 def parse_time(value: str) -> datetime:
     return datetime.fromisoformat(value.replace("Z", "+00:00")).astimezone(timezone.utc)
@@ -133,8 +144,18 @@ def _fallback_matchup_key(home: str, away: str) -> str:
 
 
 def _is_soccer_live_sports_event(event: dict) -> bool:
+    if is_excluded_pick_sport(event):
+        return False
     sport_type = str(event.get("sportType") or "").strip().lower()
-    if sport_type == "football":
+    if sport_type and sport_type not in {"football", "soccer", "sports"}:
+        return False
+    raw_text = " ".join(str(event.get(key) or "") for key in ("title", "subtitle", "competition"))
+    folded = "".join(
+        ch for ch in unicodedata.normalize("NFKD", raw_text) if not unicodedata.combining(ch)
+    )
+    if NON_SOCCER_EVENT_RE.search(folded):
+        return False
+    if sport_type in {"football", "soccer"}:
         return True
     comp_norm = normalize_competition(event.get("competition"))
     return comp_norm in {normalize_competition(c) for c in SOCCER_COMPETITIONS}

@@ -735,6 +735,12 @@ def infer_sport_type(
     return None
 
 
+_NON_SOCCER_CHAMPIONS_LEAGUE_RE = re.compile(
+    r"\b(?:wse|ehf|cev|len|fiba|basketball|volleyball|handball|hockey|h[oó]quei|water\s*polo|rugby)\b",
+    re.I,
+)
+
+
 def infer_competition(
     title: str,
     description: str | None,
@@ -744,6 +750,7 @@ def infer_competition(
 ) -> str | None:
     haystack = " ".join([title, description or "", *categories]).lower()
     competition_terms = [
+        ("WSE Champions League", r"\bwse\s+champ(?:ions|\.)\s*league\b"),
         ("Champions League", r"champions league|liga de campeones"),
         ("LaLiga Hypermotion", r"la\s*liga\s*(?:hypermotion|2)\b"),
         ("LaLiga", r"la\s*liga\s+ea\s+sports|\bla\s*liga\b|spanish\s+primera\s+divisi[oó]n"),
@@ -785,12 +792,12 @@ def infer_competition(
     # Check title + categories before description so incidental mentions like
     # "futurs joueurs de la NBA" on NCAA broadcasts do not override NCAA.
     primary = " ".join([title, *categories]).lower()
-    for label, pattern in competition_terms:
-        if re.search(pattern, primary, re.I):
-            return label
-    for label, pattern in competition_terms:
-        if re.search(pattern, haystack, re.I):
-            return label
+    for scope in (primary, haystack):
+        for label, pattern in competition_terms:
+            if re.search(pattern, scope, re.I):
+                if label == "Champions League" and _NON_SOCCER_CHAMPIONS_LEAGUE_RE.search(haystack):
+                    continue
+                return label
 
     channel_ctx = f"{channel_id} {channel_name}"
     channel_comps = [
@@ -810,6 +817,106 @@ def _fold_plain(value: str) -> str:
     return " ".join(
         "".join(ch.lower() if (ch.isalnum() or ch == "+" or ch == " ") else " " for ch in stripped).split()
     )
+
+
+EXCLUDED_PICK_SPORT_TYPES = frozenset({"darts", "snooker", "watersports", "water sports"})
+EXCLUDED_PICK_COMPETITIONS = frozenset({"ncaa", "sailgp", "uk championship"})
+EXCLUDED_PICK_CATEGORIES = frozenset(
+    {
+        "darts",
+        "snooker",
+        "billiards",
+        "watersports",
+        "water sports",
+        "sports nautiques",
+        "swimming",
+        "diving",
+        "water polo",
+        "waterpolo",
+        "sailing",
+        "sailgp",
+        "voile",
+        "vela",
+        "surfing",
+        "rowing",
+        "aviron",
+        "canoeing",
+        "kayaking",
+        "aquatics",
+        "ncaa",
+        "college sports",
+        "college basketball",
+        "college football",
+        "college hockey",
+        "college baseball",
+        "college soccer",
+    }
+)
+EXCLUDED_PICK_TITLE_RE = re.compile(
+    r"\b(?:"
+    r"darts?|pdc\s+world|premier\s+league\s+darts|"
+    r"snooker|world\s+snooker|billiards?|ultimate\s+pool|"
+    r"ncaa|college\s+(?:football|basketball|baseball|hockey|soccer|softball|lacrosse|volleyball|wrestling|hoops|sports?)|"
+    r"(?:men'?s|men\s+s|mens|women'?s|women\s+s|womens)\s+college|"
+    r"watersports?|water\s*sports?|sports?\s+nautiques?|water\s*polo|waterpolo|"
+    r"swimming|natation|natacion|natacao|nuoto|schwimmen|"
+    r"diving|plongeon|clavados|tuffi|wasserspringen|"
+    r"sailing|sail\s*gp|voile|vela|yacht(?:ing)?|regatt?a|america(?:'?s|\s+s)\s+cup|"
+    r"surfing|surf\s+league|"
+    r"rowing|aviron|canottaggio|rudern|"
+    r"canoeing|kayaking|canoe[- ]?kayak|piraguismo|canoagem|"
+    r"wakeboard(?:ing)?|windsurf(?:ing)?|kitesurf(?:ing)?|jetski|aquatics?"
+    r")\b",
+    re.I,
+)
+EXCLUDED_PICK_DESC_RE = re.compile(
+    r"\b(?:"
+    r"ncaa|snooker|world\s+snooker|billiards?|ultimate\s+pool|"
+    r"pdc\s+world|world\s+darts|premier\s+league\s+darts|"
+    r"watersports?|water\s*sports?|sports?\s+nautiques?|water\s*polo|waterpolo|sail\s*gp"
+    r")\b",
+    re.I,
+)
+
+
+def is_excluded_pick_sport(
+    program: dict,
+    *,
+    sport_type: str | None = None,
+    competition: str | None = None,
+) -> bool:
+    """Return True when a broadcast belongs to a sport excluded from highlights/picks."""
+    resolved_sport = _fold_plain(str(sport_type if sport_type is not None else program.get("sportType") or ""))
+    if resolved_sport in EXCLUDED_PICK_SPORT_TYPES:
+        return True
+
+    competition_raw = competition if competition is not None else program.get("competition")
+    resolved_comp = _fold_plain(str(competition_raw or ""))
+    if resolved_comp in EXCLUDED_PICK_COMPETITIONS:
+        return True
+
+    categories = [str(value or "") for value in program.get("categories") or []]
+    if any(_fold_plain(cat) in EXCLUDED_PICK_CATEGORIES for cat in categories):
+        return True
+
+    primary_folded = _fold_plain(
+        " ".join(
+            [
+                str(program.get("title") or ""),
+                str(program.get("subtitle") or ""),
+                str(competition_raw or ""),
+                *categories,
+            ]
+        )
+    )
+    if primary_folded and EXCLUDED_PICK_TITLE_RE.search(primary_folded):
+        return True
+
+    description_folded = _fold_plain(str(program.get("description") or ""))
+    if description_folded and EXCLUDED_PICK_DESC_RE.search(description_folded):
+        return True
+
+    return False
 
 
 def canonical_network_id(raw_channel_id: str, channel_name: str, country_code: str = "") -> str | None:

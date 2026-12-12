@@ -888,12 +888,12 @@ class BuildEditorPicksTest(unittest.TestCase):
             # Canada TSN4 has Spanish Primera Division Soccer competing against 10 higher-ranked/noisy programs.
             ca_programs = [
                 {
-                    "title": f"College Basketball {idx}",
+                    "title": f"NBA Basketball {idx}",
                     "subtitle": f"Team {idx} vs Team {idx + 1}",
-                    "description": "Live college hoops",
+                    "description": "Live NBA action",
                     "categories": ["Sports", "Basketball"],
                     "sportType": "Basketball",
-                    "competition": "NCAA",
+                    "competition": "NBA",
                     "isLive": True,
                     "startAt": f"2026-12-12T{11 + idx // 2:02d}:{(idx % 2) * 30:02d}:00Z",
                     "endAt": f"2026-12-12T{13 + idx // 2:02d}:{(idx % 2) * 30:02d}:00Z",
@@ -1044,6 +1044,139 @@ class BuildEditorPicksTest(unittest.TestCase):
         prompt_text = json.loads(opener.call_args.args[0].data)["messages"][1]["content"]
         self.assertIn("promoted club", prompt_text)
         self.assertIn("marquee top-5 European football clubs", prompt_text)
+
+    def test_excludes_darts_snooker_ncaa_and_water_sports_without_false_positives(self):
+        start = "2026-09-04T19:00:00Z"
+        end = "2026-09-04T21:00:00Z"
+        excluded_cases = [
+            {
+                "title": "World Darts Championship",
+                "subtitle": "Day 2",
+                "categories": ["Sports", "Darts"],
+                "sportType": "Darts",
+                "competition": "Formula 1",
+                "isLive": True,
+                "startAt": start,
+                "endAt": end,
+            },
+            {
+                "title": "Live Snooker: Shoot Out",
+                "subtitle": "Semi-Final",
+                "categories": ["Sports", "Snooker"],
+                "sportType": "Snooker",
+                "isLive": True,
+                "startAt": start,
+                "endAt": end,
+            },
+            {
+                "title": "Live: Ultimate Pool",
+                "subtitle": "Group 2",
+                "categories": ["Sports"],
+                "sportType": "Snooker",
+                "isLive": True,
+                "startAt": start,
+                "endAt": end,
+            },
+            {
+                "title": "College Basketball: Louisville at Kentucky",
+                "categories": ["Sports", "Basketball"],
+                "sportType": "Basketball",
+                "competition": "NCAA",
+                "isLive": True,
+                "startAt": start,
+                "endAt": end,
+            },
+            {
+                "title": "Women's College Soccer: NCAA Tournament",
+                "subtitle": "Duke vs. Vanderbilt",
+                "categories": ["Sports", "Football"],
+                "sportType": "Football",
+                "competition": "NCAA",
+                "isLive": True,
+                "startAt": start,
+                "endAt": end,
+            },
+            {
+                "title": "Voile : Grand Prix d'Abu Dhabi",
+                "categories": ["Sports nautiques"],
+                "sportType": "Watersports",
+                "competition": "SailGP",
+                "isLive": True,
+                "startAt": start,
+                "endAt": end,
+            },
+            {
+                "title": "Swimming World Championships",
+                "categories": ["Sports", "Swimming"],
+                "sportType": "Sports",
+                "isLive": True,
+                "startAt": start,
+                "endAt": end,
+            },
+            {
+                "title": "Water Polo Final",
+                "categories": ["Sports"],
+                "sportType": "Sports",
+                "isLive": True,
+                "startAt": start,
+                "endAt": end,
+            },
+            {
+                "title": "Olympic Diving",
+                "subtitle": "Men's 10m Platform",
+                "categories": ["Sports"],
+                "sportType": "Sports",
+                "isLive": True,
+                "startAt": start,
+                "endAt": end,
+            },
+            {
+                "title": "World Rowing Cup",
+                "categories": ["Sports"],
+                "sportType": "Sports",
+                "isLive": True,
+                "startAt": start,
+                "endAt": end,
+            },
+            {
+                "title": "WSL Surfing",
+                "subtitle": "Pipeline Pro",
+                "categories": ["Sports"],
+                "sportType": "Sports",
+                "isLive": True,
+                "startAt": start,
+                "endAt": end,
+            },
+        ]
+        for program in excluded_cases:
+            with self.subTest(title=program["title"]):
+                self.assertFalse(build_editor_picks.is_candidate(program, self.now))
+
+        kept_epl = {
+            **self.program("Liverpool vs Arsenal", start, end),
+            "competition": "Premier League",
+            "description": "Live match report of a diving header by Carlos Vela before a striker darts into the box.",
+            "isLive": True,
+        }
+        kept_rugby = {
+            "title": "Bristol Bears vs Munster",
+            "subtitle": "Pool A",
+            "description": "Investec Champions Cup live rugby match.",
+            "categories": ["Sports", "Rugby"],
+            "sportType": "Rugby",
+            "competition": "Champions Cup",
+            "isLive": True,
+            "startAt": start,
+            "endAt": end,
+        }
+        self.assertTrue(build_editor_picks.is_candidate(kept_epl, self.now))
+        self.assertTrue(build_editor_picks.is_candidate(kept_rugby, self.now))
+
+        opener = Mock(return_value=io.BytesIO(b'{"choices":[{"message":{"content":"{\\"picks\\":[]}"}}]}'))
+        candidate = {**kept_epl, "id": "event-1", "country": "UK", "channelName": "Sky Sports", "highlightType": "liveSport"}
+        build_editor_picks.select_with_opencode_go([candidate], "key", opener=opener)
+        prompt_text = json.loads(opener.call_args.args[0].data)["messages"][1]["content"]
+        self.assertIn("Exclude darts, snooker, NCAA/college sports, and water sports.", prompt_text)
 
     def program(self, title, start, end="2026-09-04T21:00:00Z"):
         return {

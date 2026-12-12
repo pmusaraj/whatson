@@ -29,6 +29,7 @@ try:
         extract_matchup_key,
         infer_competition,
         infer_sport_type,
+        is_excluded_pick_sport,
         load_soccer_schedule,
     )
 except ModuleNotFoundError:
@@ -48,6 +49,7 @@ except ModuleNotFoundError:
         extract_matchup_key,
         infer_competition,
         infer_sport_type,
+        is_excluded_pick_sport,
         load_soccer_schedule,
     )
 
@@ -183,6 +185,8 @@ def is_eligible_airing(
     sport_context = " ".join(part for part in (subtitle, description) if part) or None
     sport_type = program.get("sportType") or infer_sport_type(title, sport_context, list(categories), channel_id, channel_name)
     competition = program.get("competition") or infer_competition(title, sport_context, list(categories), channel_id, channel_name)
+    if is_excluded_pick_sport(program, sport_type=sport_type, competition=competition):
+        return False
     has_sport_signal = bool(
         sport_type
         or competition

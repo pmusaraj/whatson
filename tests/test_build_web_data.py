@@ -339,6 +339,14 @@ class BuildWebDataTest(unittest.TestCase):
             "NCAA",
         )
         self.assertEqual(
+            build_web_data.infer_competition("SLB x CH Bigues I Riells - WSE Champions League (Direto)", None, ["Sports"]),
+            "WSE Champions League",
+        )
+        self.assertEqual(
+            build_web_data.infer_competition("UEFA Champions League: Arsenal vs Bayern", None, ["Football"]),
+            "Champions League",
+        )
+        self.assertEqual(
             build_web_data.infer_sport_type("Racing 92 / Pau", "Top 14 - 10e journée", ["Sports"]),
             "Rugby",
         )

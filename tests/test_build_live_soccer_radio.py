@@ -245,6 +245,77 @@ class BuildLiveSoccerRadioTest(unittest.TestCase):
         self.assertEqual(payload["events"][0]["title"], "Real Madrid vs Barcelona")
         self.assertIn("radio:es:cadena-ser", payload["events"][0]["radioStationIds"])
 
+    def test_live_sports_fallback_rejects_non_soccer_champions_league_and_ncaa(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            data_dir = root / "web_data"
+            data_dir.mkdir()
+            live_sports = data_dir / "live-sports.json"
+            live_sports.write_text(
+                json.dumps(
+                    {
+                        "generatedAt": "2026-11-21T14:00:00Z",
+                        "eventCount": 5,
+                        "picks": [
+                            {
+                                "id": "live-wse",
+                                "title": "SLB x CH Bigues I Riells - WSE Champions League (Direto)",
+                                "sportType": "Hockey",
+                                "competition": "Champions League",
+                                "startAt": "2026-11-21T15:00:00Z",
+                                "endAt": "2026-11-21T17:00:00Z",
+                            },
+                            {
+                                "id": "live-ehf",
+                                "title": "EHF Champions League: Barcelona vs Kiel",
+                                "sportType": None,
+                                "competition": "Champions League",
+                                "startAt": "2026-11-21T15:00:00Z",
+                                "endAt": "2026-11-21T17:00:00Z",
+                            },
+                            {
+                                "id": "live-wse-blank",
+                                "title": "WSE Champions League: Porto vs Barcelos",
+                                "sportType": "",
+                                "competition": "Champions League",
+                                "startAt": "2026-11-21T15:00:00Z",
+                                "endAt": "2026-11-21T17:00:00Z",
+                            },
+                            {
+                                "id": "live-ncaa",
+                                "title": "Women's College Soccer: NCAA Tournament",
+                                "sportType": "Football",
+                                "competition": "NCAA",
+                                "matchupKey": "duke|vanderbilt",
+                                "startAt": "2026-11-21T15:00:00Z",
+                                "endAt": "2026-11-21T17:00:00Z",
+                            },
+                            {
+                                "id": "live-ucl",
+                                "title": "Arsenal vs Real Madrid",
+                                "sportType": "Football",
+                                "competition": "Champions League",
+                                "matchupKey": "arsenal|real madrid",
+                                "startAt": "2026-11-21T15:00:00Z",
+                                "endAt": "2026-11-21T17:00:00Z",
+                            },
+                        ],
+                    }
+                ),
+                encoding="utf-8",
+            )
+
+            payload = build_live_soccer_radio.build_live_soccer_radio_payload(
+                stations_path=self.stations_path,
+                soccer_schedule_path=root / "missing-soccer-schedule.json",
+                live_sports_path=live_sports,
+                data_dir=data_dir,
+                now=self.now,
+            )
+
+        self.assertEqual(payload["eventCount"], 1)
+        self.assertEqual(payload["events"][0]["title"], "Arsenal vs Real Madrid")
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -15,9 +15,9 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 try:
-    from build_web_data import SOCCER_SCHEDULE_PATH, enrich_program_with_soccer_schedule, load_soccer_schedule
+    from build_web_data import SOCCER_SCHEDULE_PATH, enrich_program_with_soccer_schedule, is_excluded_pick_sport, load_soccer_schedule
 except ModuleNotFoundError:
-    from scripts.build_web_data import SOCCER_SCHEDULE_PATH, enrich_program_with_soccer_schedule, load_soccer_schedule
+    from scripts.build_web_data import SOCCER_SCHEDULE_PATH, enrich_program_with_soccer_schedule, is_excluded_pick_sport, load_soccer_schedule
 
 ROOT = Path(__file__).resolve().parents[1]
 WEB_DATA_DIR = ROOT / "web" / "data"
@@ -185,7 +185,13 @@ def league_rank(program):
 
 def is_candidate(program, now, aired_earlier=False):
     title = str(program.get("title") or "").strip()
-    if len(title) < 5 or GENERIC.match(title) or league_rank(program) < 0 or not is_current_original(program, now, aired_earlier):
+    if (
+        len(title) < 5
+        or GENERIC.match(title)
+        or is_excluded_pick_sport(program)
+        or league_rank(program) < 0
+        or not is_current_original(program, now, aired_earlier)
+    ):
         return False
     categories = {str(value).lower() for value in program.get("categories") or []}
     category_text = " ".join(categories)
@@ -516,6 +522,7 @@ def select_with_opencode_go(candidates, api_key, opener=urllib.request.urlopen, 
         "Consider the supplied global list across all countries; do not enforce country quotas. "
         "Select only genuinely live sports events; exclude series, films, and documentaries for now. "
         "Exclude second-tier and lower-division leagues in every country. "
+        "Exclude darts, snooker, NCAA/college sports, and water sports. "
         "Trust each candidate's competition metadata: any fixture in top-flight La Liga (La Liga EA Sports), Premier League, Serie A, Ligue 1, or Bundesliga is first-tier even when a club was recently promoted from a lower division—never exclude top-flight matches because of a promoted club. "
         "Include worthwhile Serie A, Ligue 1 and Bundesliga fixtures, not just English and Spanish football. "
         "Prioritize leagues in this order: Premier League, La Liga, Serie A, Ligue 1, Bundesliga. "
