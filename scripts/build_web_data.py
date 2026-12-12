@@ -1439,6 +1439,20 @@ def _competition_from_espn_season_slug(slug: str) -> str | None:
         return "Europa League"
     if "uefa-europa-conference-league" in lowered:
         return "Conference League"
+    if "uefa-nations-league" in lowered:
+        return "UEFA Nations League"
+    if "copa-del-rey" in lowered:
+        return "Copa del Rey"
+    if "coppa-italia" in lowered:
+        return "Coppa Italia"
+    if "coupe-de-france" in lowered:
+        return "Coupe de France"
+    if "taca-de-portugal" in lowered:
+        return "Taça de Portugal"
+    if "fa-cup" in lowered:
+        return "FA Cup"
+    if "league-cup" in lowered or "efl-cup" in lowered or "carabao-cup" in lowered:
+        return "EFL Cup"
     if "english-league-championship" in lowered:
         return "EFL Championship"
     if "scottish-premiership" in lowered:
@@ -1447,6 +1461,16 @@ def _competition_from_espn_season_slug(slug: str) -> str | None:
         return "Scottish Championship"
     if "portuguese-primeira-liga" in lowered:
         return "Primeira Liga"
+    if "brazilian-serie-a" in lowered or "brasileirao" in lowered:
+        return "Brasileirão"
+    if "copa-do-brasil" in lowered:
+        return "Copa do Brasil"
+    if "copa-libertadores" in lowered:
+        return "Copa Libertadores"
+    if "liga-mx" in lowered:
+        return "Liga MX"
+    if "fifa-world-cup" in lowered:
+        return "FIFA World Cup"
     if "turkish-super-lig" in lowered:
         return "Süper Lig"
     if "english-womens-super-league" in lowered:

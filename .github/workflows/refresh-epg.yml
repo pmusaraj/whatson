@@ -60,6 +60,7 @@ jobs:
             data/normalized
             web/data/uhf
             web/data/live-sports.json
+            web/data/live-soccer-radio.json
           key: guide-snapshots-${{ github.run_id }}
           restore-keys: guide-snapshots-
 
@@ -118,11 +119,14 @@ jobs:
           print(f"countries={len(countries)} totalChannels={total}")
           assert total > 100, f"suspiciously few channels: {total}"
 
-          for name in ("editors-picks.json", "live-sports.json"):
+          for name in ("editors-picks.json", "live-sports.json", "live-soccer-radio.json"):
               json.loads((web_data / name).read_text())
               print(f"{name} ok")
           live_sports = json.loads((web_data / "live-sports.json").read_text())
           assert isinstance(live_sports.get("picks"), list), "live-sports.json picks must be a list"
+          radio = json.loads((web_data / "live-soccer-radio.json").read_text())
+          assert isinstance(radio.get("stations"), list), "live-soccer-radio.json stations must be a list"
+          assert isinstance(radio.get("events"), list), "live-soccer-radio.json events must be a list"
 
           summary = web_data / "uhf" / "summary.json"
           if summary.exists():
@@ -141,6 +145,7 @@ jobs:
             data/normalized
             web/data/uhf
             web/data/live-sports.json
+            web/data/live-soccer-radio.json
           key: guide-snapshots-${{ github.run_id }}
 
       - name: Deploy to Cloudflare Workers

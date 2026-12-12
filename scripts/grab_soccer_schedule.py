@@ -59,12 +59,15 @@ def parse_fixtures(pages: list[dict]) -> list[dict]:
                 "id": event_id,
                 "kickoffAt": _utc_iso(date_raw),
                 "seasonSlug": str((ev.get("season") or {}).get("slug") or "").strip(),
+                "status": str(((ev.get("status") or {}).get("type") or {}).get("state") or "").strip().lower(),
                 "home": home_display,
                 "away": away_display,
                 "homeShort": str(home_team.get("shortDisplayName") or "").strip(),
                 "awayShort": str(away_team.get("shortDisplayName") or "").strip(),
                 "homeName": str(home_team.get("name") or "").strip(),
                 "awayName": str(away_team.get("name") or "").strip(),
+                "homeTeamId": str(home_team.get("id") or "").strip(),
+                "awayTeamId": str(away_team.get("id") or "").strip(),
             }
     fixtures = sorted(by_id.values(), key=lambda item: (item["kickoffAt"], item["id"]))
     if not fixtures:

@@ -49,12 +49,14 @@ class GrabSoccerScheduleTest(unittest.TestCase):
                         "id": "1002",
                         "date": "2026-11-29T16:30:00Z",
                         "season": {"slug": "2026-27-english-premier-league"},
+                        "status": {"type": {"state": "pre"}},
                         "competitions": [
                             {
                                 "competitors": [
                                     {
                                         "homeAway": "home",
                                         "team": {
+                                            "id": "359",
                                             "displayName": "Arsenal",
                                             "shortDisplayName": "Arsenal",
                                             "name": "Arsenal",
@@ -63,6 +65,7 @@ class GrabSoccerScheduleTest(unittest.TestCase):
                                     {
                                         "homeAway": "away",
                                         "team": {
+                                            "id": "382",
                                             "displayName": "Manchester City",
                                             "shortDisplayName": "Man City",
                                             "name": "Manchester City",
@@ -105,10 +108,16 @@ class GrabSoccerScheduleTest(unittest.TestCase):
 
         fixtures = parse_fixtures(pages)
         self.assertEqual([f["id"] for f in fixtures], ["1001", "1002"])
+        self.assertEqual(fixtures[0]["homeTeamId"], "")
+        self.assertEqual(fixtures[0]["awayTeamId"], "")
+        self.assertEqual(fixtures[0]["status"], "")
         self.assertEqual(fixtures[1]["home"], "Arsenal")
         self.assertEqual(fixtures[1]["away"], "Manchester City")
         self.assertEqual(fixtures[1]["awayShort"], "Man City")
         self.assertEqual(fixtures[1]["kickoffAt"], "2026-11-29T16:30:00Z")
+        self.assertEqual(fixtures[1]["homeTeamId"], "359")
+        self.assertEqual(fixtures[1]["awayTeamId"], "382")
+        self.assertEqual(fixtures[1]["status"], "pre")
 
         payload = build_schedule_payload(
             pages,

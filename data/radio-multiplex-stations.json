@@ -1,0 +1,675 @@
+{
+  "version": 1,
+  "languages": [
+    "en",
+    "fr",
+    "es",
+    "it",
+    "pt"
+  ],
+  "stations": [
+    {
+      "stationId": "radio:es:cadena-ser",
+      "name": "Cadena SER",
+      "shortName": "SER",
+      "showName": "Carrusel Deportivo",
+      "language": "es",
+      "country": "ES",
+      "mediaKind": "radio_only",
+      "aliases": [
+        "Cadena SER",
+        "Carrusel Deportivo",
+        "SER Nacional",
+        "SER Deportivos",
+        "Cadena SER Madrid"
+      ],
+      "tvgIds": [
+        "CadenaSER.es",
+        "CadenaSER.radio"
+      ],
+      "competitions": [
+        "LaLiga",
+        "LaLiga Hypermotion",
+        "Copa del Rey",
+        "Champions League",
+        "Europa League",
+        "Conference League",
+        "UEFA Nations League",
+        "FIFA World Cup"
+      ]
+    },
+    {
+      "stationId": "radio:es:cadena-cope",
+      "name": "Cadena COPE",
+      "shortName": "COPE",
+      "showName": "Tiempo de Juego",
+      "language": "es",
+      "country": "ES",
+      "mediaKind": "radio_only",
+      "aliases": [
+        "Cadena COPE",
+        "COPE",
+        "Tiempo de Juego",
+        "COPE Nacional",
+        "El Partidazo de COPE"
+      ],
+      "tvgIds": [
+        "CadenaCOPE.es",
+        "COPE.es",
+        "COPE.radio"
+      ],
+      "competitions": [
+        "LaLiga",
+        "LaLiga Hypermotion",
+        "Copa del Rey",
+        "Champions League",
+        "Europa League",
+        "Conference League",
+        "UEFA Nations League",
+        "FIFA World Cup"
+      ]
+    },
+    {
+      "stationId": "radio:es:onda-cero",
+      "name": "Onda Cero",
+      "shortName": "Onda Cero",
+      "showName": "Radioestadio",
+      "language": "es",
+      "country": "ES",
+      "mediaKind": "radio_only",
+      "aliases": [
+        "Onda Cero",
+        "OndaCero",
+        "Radioestadio"
+      ],
+      "tvgIds": [
+        "OndaCero.es",
+        "OndaCero.radio"
+      ],
+      "competitions": [
+        "LaLiga",
+        "Copa del Rey",
+        "Champions League",
+        "Europa League",
+        "Conference League",
+        "UEFA Nations League",
+        "FIFA World Cup"
+      ]
+    },
+    {
+      "stationId": "radio:es:radio-marca",
+      "name": "Radio MARCA",
+      "shortName": "MARCA",
+      "showName": "Marcador",
+      "language": "es",
+      "country": "ES",
+      "mediaKind": "radio_only",
+      "aliases": [
+        "Radio Marca",
+        "Radio MARCA",
+        "Marcador Radio Marca"
+      ],
+      "tvgIds": [
+        "RadioMarca.es",
+        "RadioMarca.radio"
+      ],
+      "competitions": [
+        "LaLiga",
+        "LaLiga Hypermotion",
+        "Copa del Rey",
+        "Champions League",
+        "Europa League",
+        "Conference League",
+        "UEFA Nations League",
+        "FIFA World Cup"
+      ]
+    },
+    {
+      "stationId": "radio:es:rne-nacional",
+      "name": "RNE Radio Nacional",
+      "shortName": "RNE",
+      "showName": "Tablero Deportivo",
+      "language": "es",
+      "country": "ES",
+      "mediaKind": "visual_radio",
+      "aliases": [
+        "RNE Radio Nacional",
+        "Radio Nacional de España",
+        "Radio Nacional de Espana",
+        "RNE para todos",
+        "Tablero Deportivo",
+        "RNE 1",
+        "RNE"
+      ],
+      "tvgIds": [
+        "RNEparatodos.es",
+        "RNENacional.es",
+        "RNE1.es",
+        "RNE.radio"
+      ],
+      "competitions": [
+        "LaLiga",
+        "LaLiga Hypermotion",
+        "Copa del Rey",
+        "Champions League",
+        "Europa League",
+        "Conference League",
+        "UEFA Nations League",
+        "FIFA World Cup"
+      ]
+    },
+    {
+      "stationId": "radio:pt:rtp-antena1",
+      "name": "RTP Antena 1",
+      "shortName": "Antena 1",
+      "showName": "Antena 1 Desporto",
+      "language": "pt",
+      "country": "PT",
+      "mediaKind": "radio_only",
+      "aliases": [
+        "RTP Antena 1",
+        "Antena 1",
+        "Antena 1 RTP",
+        "Antena 1 Desporto"
+      ],
+      "tvgIds": [
+        "RTPAntena1.pt",
+        "Antena1.pt",
+        "Antena1.radio"
+      ],
+      "competitions": [
+        "Primeira Liga",
+        "Taça de Portugal",
+        "Champions League",
+        "Europa League",
+        "Conference League",
+        "UEFA Nations League",
+        "FIFA World Cup"
+      ]
+    },
+    {
+      "stationId": "radio:pt:radio-renascenca",
+      "name": "Rádio Renascença",
+      "shortName": "Renascença",
+      "showName": "Bola Branca",
+      "language": "pt",
+      "country": "PT",
+      "mediaKind": "radio_only",
+      "aliases": [
+        "Rádio Renascença",
+        "Radio Renascenca",
+        "Renascença",
+        "Renascenca",
+        "Bola Branca"
+      ],
+      "tvgIds": [
+        "RadioRenascenca.pt",
+        "Renascenca.pt",
+        "RadioRenascenca.radio"
+      ],
+      "competitions": [
+        "Primeira Liga",
+        "Taça de Portugal",
+        "Champions League",
+        "Europa League",
+        "Conference League",
+        "UEFA Nations League",
+        "FIFA World Cup"
+      ]
+    },
+    {
+      "stationId": "radio:pt:tsf",
+      "name": "TSF Rádio Notícias",
+      "shortName": "TSF",
+      "showName": "TSF Desporto",
+      "language": "pt",
+      "country": "PT",
+      "mediaKind": "radio_only",
+      "aliases": [
+        "TSF Rádio Notícias",
+        "TSF Radio Noticias",
+        "TSF Desporto",
+        "TSF Directo",
+        "TSF"
+      ],
+      "tvgIds": [
+        "TSF.pt",
+        "TSFRadio.pt",
+        "TSF.radio"
+      ],
+      "competitions": [
+        "Primeira Liga",
+        "Taça de Portugal",
+        "Champions League",
+        "Europa League",
+        "Conference League",
+        "UEFA Nations League",
+        "FIFA World Cup"
+      ]
+    },
+    {
+      "stationId": "radio:pt:radio-observador",
+      "name": "Rádio Observador",
+      "shortName": "Observador",
+      "showName": "Relato Observador",
+      "language": "pt",
+      "country": "PT",
+      "mediaKind": "radio_only",
+      "aliases": [
+        "Rádio Observador",
+        "Radio Observador",
+        "Relato Observador"
+      ],
+      "tvgIds": [
+        "RadioObservador.pt",
+        "Observador.pt",
+        "RadioObservador.radio"
+      ],
+      "competitions": [
+        "Primeira Liga",
+        "Taça de Portugal",
+        "Champions League",
+        "Europa League",
+        "UEFA Nations League",
+        "FIFA World Cup"
+      ]
+    },
+    {
+      "stationId": "radio:br:radio-bandeirantes",
+      "name": "Rádio Bandeirantes",
+      "shortName": "Bandeirantes",
+      "showName": "Futebol na Band",
+      "language": "pt",
+      "country": "BR",
+      "mediaKind": "radio_only",
+      "aliases": [
+        "Rádio Bandeirantes",
+        "Radio Bandeirantes",
+        "Bandeirantes SP",
+        "Band News FM",
+        "Futebol na Band"
+      ],
+      "tvgIds": [
+        "RadioBandeirantes.br",
+        "Bandeirantes.br",
+        "RadioBandeirantes.radio"
+      ],
+      "competitions": [
+        "Brasileirão",
+        "Copa do Brasil",
+        "Copa Libertadores",
+        "FIFA World Cup"
+      ]
+    },
+    {
+      "stationId": "radio:br:jovem-pan",
+      "name": "Jovem Pan Esportes",
+      "shortName": "Jovem Pan",
+      "showName": "Jovem Pan Esportes",
+      "language": "pt",
+      "country": "BR",
+      "mediaKind": "visual_radio",
+      "aliases": [
+        "Jovem Pan Esportes",
+        "Jovem Pan News",
+        "Rádio Jovem Pan",
+        "Radio Jovem Pan",
+        "Jovem Pan"
+      ],
+      "tvgIds": [
+        "JovemPanNews.br",
+        "JovemPanEsportes.br",
+        "JovemPan.br",
+        "JovemPan.radio"
+      ],
+      "competitions": [
+        "Brasileirão",
+        "Copa do Brasil",
+        "Copa Libertadores",
+        "Champions League",
+        "FIFA World Cup"
+      ]
+    },
+    {
+      "stationId": "radio:br:radio-itatiaia",
+      "name": "Rádio Itatiaia",
+      "shortName": "Itatiaia",
+      "showName": "Jornada Esportiva",
+      "language": "pt",
+      "country": "BR",
+      "mediaKind": "radio_only",
+      "aliases": [
+        "Rádio Itatiaia",
+        "Radio Itatiaia",
+        "Itatiaia BH",
+        "Itatiaia Esportes"
+      ],
+      "tvgIds": [
+        "RadioItatiaia.br",
+        "Itatiaia.br",
+        "RadioItatiaia.radio"
+      ],
+      "competitions": [
+        "Brasileirão",
+        "Copa do Brasil",
+        "Copa Libertadores",
+        "FIFA World Cup"
+      ]
+    },
+    {
+      "stationId": "radio:br:radio-gaucha",
+      "name": "Rádio Gaúcha",
+      "shortName": "Gaúcha",
+      "showName": "Jornada Esportiva Gaúcha",
+      "language": "pt",
+      "country": "BR",
+      "mediaKind": "radio_only",
+      "aliases": [
+        "Rádio Gaúcha",
+        "Radio Gaucha",
+        "GZH Gaúcha",
+        "Gaucha ZH"
+      ],
+      "tvgIds": [
+        "RadioGaucha.br",
+        "Gaucha.br",
+        "RadioGaucha.radio"
+      ],
+      "competitions": [
+        "Brasileirão",
+        "Copa do Brasil",
+        "Copa Libertadores",
+        "FIFA World Cup"
+      ]
+    },
+    {
+      "stationId": "radio:br:super-radio-tupi",
+      "name": "Super Rádio Tupi",
+      "shortName": "Tupi",
+      "showName": "Futebol na Tupi",
+      "language": "pt",
+      "country": "BR",
+      "mediaKind": "radio_only",
+      "aliases": [
+        "Super Rádio Tupi",
+        "Super Radio Tupi",
+        "Rádio Tupi",
+        "Radio Tupi",
+        "Tupi FM Rio"
+      ],
+      "tvgIds": [
+        "SuperRadioTupi.br",
+        "RadioTupi.br",
+        "SuperRadioTupi.radio"
+      ],
+      "competitions": [
+        "Brasileirão",
+        "Copa do Brasil",
+        "Copa Libertadores",
+        "FIFA World Cup"
+      ]
+    },
+    {
+      "stationId": "radio:it:radio-sportiva",
+      "name": "Radio Sportiva",
+      "shortName": "Sportiva",
+      "showName": "Diretta Radio Sportiva",
+      "language": "it",
+      "country": "IT",
+      "mediaKind": "radio_only",
+      "aliases": [
+        "Radio Sportiva",
+        "RadioSportiva",
+        "Diretta Radio Sportiva"
+      ],
+      "tvgIds": [
+        "RadioSportiva.it",
+        "RadioSportiva.radio"
+      ],
+      "competitions": [
+        "Serie A",
+        "Serie B",
+        "Coppa Italia",
+        "Champions League",
+        "Europa League",
+        "Conference League",
+        "UEFA Nations League",
+        "FIFA World Cup"
+      ]
+    },
+    {
+      "stationId": "radio:it:radio-24",
+      "name": "Radio 24",
+      "shortName": "Radio 24",
+      "showName": "Tutti Convocati",
+      "language": "it",
+      "country": "IT",
+      "mediaKind": "radio_only",
+      "aliases": [
+        "Radio 24",
+        "Radio24",
+        "Tutti Convocati"
+      ],
+      "tvgIds": [
+        "Radio24.it",
+        "Radio24.radio"
+      ],
+      "competitions": [
+        "Serie A",
+        "Coppa Italia",
+        "Champions League",
+        "Europa League",
+        "UEFA Nations League",
+        "FIFA World Cup"
+      ]
+    },
+    {
+      "stationId": "radio:it:7-gold",
+      "name": "7 Gold",
+      "shortName": "7 Gold",
+      "showName": "Diretta Stadio",
+      "language": "it",
+      "country": "IT",
+      "mediaKind": "tv_multiplex",
+      "aliases": [
+        "7 Gold",
+        "7Gold",
+        "Diretta Stadio",
+        "Top Calcio 24"
+      ],
+      "tvgIds": [
+        "7Gold.it",
+        "TopCalcio24.it"
+      ],
+      "competitions": [
+        "Serie A",
+        "Coppa Italia",
+        "Champions League",
+        "Europa League"
+      ]
+    },
+    {
+      "stationId": "radio:fr:rmc-talk-sport",
+      "name": "RMC Talk Sport",
+      "shortName": "RMC",
+      "showName": "Intégrale Foot",
+      "language": "fr",
+      "country": "FR",
+      "mediaKind": "visual_radio",
+      "aliases": [
+        "RMC Talk Sport",
+        "RMC Info",
+        "RMC",
+        "Intégrale Foot",
+        "Integrale Foot",
+        "After Foot"
+      ],
+      "tvgIds": [
+        "RMCTalkSport.fr",
+        "RMCInfo.fr",
+        "RMC.fr",
+        "RMC.radio"
+      ],
+      "competitions": [
+        "Ligue 1",
+        "Ligue 2",
+        "Coupe de France",
+        "Champions League",
+        "Europa League",
+        "Conference League",
+        "Premier League",
+        "LaLiga",
+        "UEFA Nations League",
+        "FIFA World Cup"
+      ]
+    },
+    {
+      "stationId": "radio:fr:rtl",
+      "name": "RTL",
+      "shortName": "RTL",
+      "showName": "RTL Foot",
+      "language": "fr",
+      "country": "FR",
+      "mediaKind": "radio_only",
+      "aliases": [
+        "RTL",
+        "RTL France",
+        "RTL Radio",
+        "RTL Foot"
+      ],
+      "tvgIds": [
+        "RTL.fr",
+        "RTL.radio"
+      ],
+      "competitions": [
+        "Ligue 1",
+        "Coupe de France",
+        "Champions League",
+        "Europa League",
+        "UEFA Nations League",
+        "FIFA World Cup"
+      ]
+    },
+    {
+      "stationId": "radio:fr:europe-1",
+      "name": "Europe 1",
+      "shortName": "Europe 1",
+      "showName": "Europe 1 Sport",
+      "language": "fr",
+      "country": "FR",
+      "mediaKind": "visual_radio",
+      "aliases": [
+        "Europe 1",
+        "Europe 1 TV",
+        "Europe 1 Sport",
+        "Europe1"
+      ],
+      "tvgIds": [
+        "Europe1TV.fr",
+        "Europe1.fr",
+        "Europe1.radio"
+      ],
+      "competitions": [
+        "Ligue 1",
+        "Coupe de France",
+        "Champions League",
+        "Europa League",
+        "UEFA Nations League",
+        "FIFA World Cup"
+      ]
+    },
+    {
+      "stationId": "radio:fr:lequipe",
+      "name": "L'Équipe",
+      "shortName": "L'Équipe",
+      "showName": "L'Équipe Live Foot",
+      "language": "fr",
+      "country": "FR",
+      "mediaKind": "tv_multiplex",
+      "aliases": [
+        "L'Equipe",
+        "L'Équipe",
+        "LEquipe",
+        "La Chaine L'Equipe",
+        "La Chaîne L'Équipe",
+        "Infosport+"
+      ],
+      "tvgIds": [
+        "EquipeTV.fr",
+        "LEquipe.fr",
+        "Infosport.fr"
+      ],
+      "competitions": [
+        "Ligue 1",
+        "Ligue 2",
+        "Coupe de France",
+        "Champions League",
+        "Europa League",
+        "Conference League",
+        "UEFA Nations League",
+        "FIFA World Cup"
+      ]
+    },
+    {
+      "stationId": "radio:uk:sky-sports-news",
+      "name": "Sky Sports News",
+      "shortName": "Sky Sports News",
+      "showName": "Soccer Saturday",
+      "language": "en",
+      "country": "UK",
+      "mediaKind": "tv_multiplex",
+      "aliases": [
+        "Sky Sports News",
+        "Sky Sports News HD"
+      ],
+      "tvgIds": [
+        "SkySportsNews.uk"
+      ],
+      "epgChannelIds": [
+        "SkySportsNews.uk"
+      ],
+      "epgShowPatterns": [
+        "soccer saturday",
+        "soccer special",
+        "gillette"
+      ],
+      "competitions": [
+        "Premier League",
+        "EFL Championship",
+        "FA Cup",
+        "EFL Cup",
+        "Scottish Premiership",
+        "Champions League"
+      ]
+    },
+    {
+      "stationId": "radio:uk:talksport",
+      "name": "talkSPORT",
+      "shortName": "talkSPORT",
+      "showName": "GameDay & Final Whistle",
+      "language": "en",
+      "country": "UK",
+      "mediaKind": "visual_radio",
+      "aliases": [
+        "talkSPORT",
+        "talkSPORT Live",
+        "talkSPORT 2",
+        "talkSPORT International"
+      ],
+      "tvgIds": [
+        "talkSPORT.uk",
+        "talkSPORT2.uk"
+      ],
+      "competitions": [
+        "Premier League",
+        "EFL Championship",
+        "FA Cup",
+        "EFL Cup",
+        "Champions League",
+        "Europa League",
+        "Conference League",
+        "FIFA World Cup"
+      ]
+    }
+  ]
+}

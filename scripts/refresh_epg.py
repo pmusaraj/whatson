@@ -173,6 +173,7 @@ def main() -> int:
         print(f"$ python3 scripts/grab_soccer_schedule.py --start-date {start_date} --days {DAYS_TO_GRAB + 1}")
         print("$ python3 scripts/build_web_data.py")
         print("$ python3 scripts/build_live_sports.py")
+        print("$ python3 scripts/build_live_soccer_radio.py")
         if not args.skip_editor_picks:
             print("$ python3 scripts/build_editor_picks.py")
         print("$ python3 -m unittest discover -s tests -v")
@@ -197,6 +198,7 @@ def main() -> int:
 
     run(["python3", "scripts/build_web_data.py"])
     run(["python3", "scripts/build_live_sports.py"])
+    run(["python3", "scripts/build_live_soccer_radio.py"])
     if not args.skip_editor_picks:
         run(["python3", "scripts/build_editor_picks.py"])
     run(["python3", "-m", "unittest", "discover", "-s", "tests", "-v"])

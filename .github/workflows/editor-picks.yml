@@ -80,6 +80,10 @@ jobs:
           python3 scripts/build_live_sports.py \
             --data-dir web/data \
             --output web/data/live-sports.json
+          python3 scripts/build_live_soccer_radio.py \
+            --data-dir web/data \
+            --live-sports web/data/live-sports.json \
+            --output web/data/live-soccer-radio.json
 
       - name: Render picks page
         run: |
@@ -100,6 +104,10 @@ jobs:
           live_sports = json.loads(Path("web/data/live-sports.json").read_text())
           assert isinstance(live_sports.get("picks"), list), "live-sports.json picks must be a list"
           print(f"liveSports={len(live_sports['picks'])} ok")
+          radio = json.loads(Path("web/data/live-soccer-radio.json").read_text())
+          assert isinstance(radio.get("stations"), list) and radio["stations"], "live-soccer-radio.json stations must be a non-empty list"
+          assert isinstance(radio.get("events"), list), "live-soccer-radio.json events must be a list"
+          print(f"liveSoccerRadio stations={len(radio['stations'])} multiplexes={len(radio.get('activeMultiplexes', []))} events={len(radio['events'])} ok")
           html = Path("web/index.html").read_text()
           assert "editor-picks:start" in html, "picks not rendered into index.html"
           print("index.html ok")
