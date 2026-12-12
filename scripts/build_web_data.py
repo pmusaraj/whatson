@@ -78,7 +78,7 @@ _NON_SPORTS_CHANNEL_RE = re.compile(
 )
 
 REPLAY_OR_SHOULDER_RE = re.compile(
-    r"\b(replay|reprise|replica|repetici[oó]n|rediffusion|high?lights?|hlts|resumen|magazine|news|noticias|"
+    r"\b(replay|reprise|replica|repetici[oó]n|rediffusion|high?lights?|hlts|res[uú]men(?:es)?|resumos?|magazine|news|noticias|"
     r"classic|archive|studio|preview|postgame|pregame|interview|tekrar|compact|rewind|"
     r"greatest(?:\s+games)?|retro|reload|best of|"
     r"pel[ií]cula|documentary|documentaire|documental|onboards|the big interview|films presents|voyages)\b",
@@ -86,14 +86,15 @@ REPLAY_OR_SHOULDER_RE = re.compile(
 )
 
 _TITLE_REPLAY_OR_SHOULDER_RE = re.compile(
-    r"(?:\b(?:d[eé]brief|avant[- ]match|apr[eè]s[- ]course|la grille|le podium|a venir|[àa] venir|termin[eé]|"
+    r"(?:\b(?:d[eé]brief|avant[- ]match|apr[eè]s[- ]match|apr[eè]s[- ]course|la grille|le podium|a venir|[àa] venir|termin[eé]|"
     r"pas de diffusion|cha[îi]ne [eé]v[eé]nementielle|le plus grand des spectacles|"
     r"format\s+(?:ufc|boxe|one)|soccer saturday|match of (?:the|ze) day|match day review|"
     r"canal football club|canal rugby club|nba extra|nfl extra|salon vip|snl nfl|"
-    r"le club|gameday morning|sunday supplement|pre[- ]?match|reaction|catch[- ]?up|"
+    r"le club|gameday morning|sunday supplement|pre[- ]?match|previa|pr[oó]ximo partido|reaction|catch[- ]?up|"
     r"match centre|breakdown|notebook|on the fly|the franchise|fin des programmes|"
-    r"entre deux courses|avant-course|tnt sports original|fractionn[eé]|int[eé]rieur sport)\b|"
-    r"^\s*(?:a venir|à venir|terminé|termine)\s*:|"
+    r"entre deux courses|avant-course|vorbericht|die analyse|sky90|glanzparade|box2box|build[- ]?up|"
+    r"tnt sports original|fractionn[eé]|int[eé]rieur sport|la casa del f[uú]tbol\s+post|el post de dazn)\b|"
+    r"^\s*(?:a venir|à venir|terminé|termine|post)\s*[:\-]|"
     r"^\s*(?:the match|(?:\.\.\s*)?programmes coming soon)\s*$|:\s*the match\s*$)",
     re.I,
 )
@@ -130,15 +131,16 @@ DOCUMENTARY_OR_SERIES_CATEGORY_RE = re.compile(
 
 WRAPPER_PREFIX_RE = re.compile(
     r"^(?:"
-    r"live\s+(?:pl|efl|spfl|nfl|nba|nhl|laliga|top\s*14|snf|mnf|fnf|super\s*sunday|scottish\s*premiership|bundesliga|serie a|ligue 1|argentine\s+primera)\s*(?:[:\-–—|]+\s*|\s+)|"
+    r"live\s+(?:pl|efl|spfl|nfl|nba|nhl|laliga|top\s*14|snf|mnf|fnf|super\s*sunday|scottish\s*premiership|bundesliga|bl|2\.\s*bl|serie a|ligue 1|argentine\s+primera)\s*(?:[:\-–—|]+\s*|\s+)|"
     r"live\s+[a-z0-9+.-]{2,12}\s*:\s*|"
     r"(?:(?:1st|2nd|3rd|4th|5th)\s+(?:test|t20|odi)(?:,\s*day\s*\d+)?|ufc\s+fight\s+night|scottish\s+premiership\s+football)\s*[:\-–—|]+\s*|"
     r"(?:live|en direct|en directo|en vivo|ao vivo|em direto|directo|direto|diretta|canl[ıi]|"
     r"football|pl\s+match|premier league(?:\s*2)?|pl|efl(?:\s+cup)?|fa\s+cup|spfl|snf|mnf|fnf|"
     r"la\s*liga(?:\s*(?:ea\s+sports|hypermotion))?|serie a|ligue\s+[12](?:\s+mcdonald'?s)?|"
-    r"(?:2\.\s*)?bundesliga|eredivisie|(?:uefa\s+)?(?:champions|europa|conference)\s+league(?:\s+football)?|"
+    r"(?:2\.\s*)?(?:bundesliga|bl)|eredivisie|(?:uefa\s+)?(?:champions|europa|conference)\s+league(?:\s+football)?|"
     r"brasileiro\s+serie\s+a|argentine\s+primera|liga\s+profesional\s+de\s+f[uú]tbol|"
     r"league\s+phase|quarter[- ]?finals?|semi[- ]?finals?|round\s+of\s+\d+|\d+e\s+journ[eé]e|matchday\s+\d+|"
+    r"t\d+(?:\s*,\s*e\d+)?|"
     r"mls|nba|nhl|nfl|mlb|ufc|tennis|golf|rugby|top\s*14|boxing|f1|formula 1)"
     r"(?:\s+\d{2,4}(?:\s*[/-]\s*\d{2,4})?)?"
     r"\s*[:\-–—|]+\s*"
@@ -151,11 +153,27 @@ WRAPPER_SUFFIX_RE = re.compile(
     r"[:—–\-|]\s*(?:premier league|la\s*liga(?:\s*(?:ea\s+sports|hypermotion))?|serie a|ligue\s+[12]|"
     r"(?:2\.\s*)?bundesliga|eredivisie|(?:uefa\s+)?(?:champions|europa|conference)\s+league|"
     r"women'?s\s+european\s+qualifier|"
-    r"mls|nba|nhl|nfl|mlb|live|direto)(?:\s+\d{2,4}(?:\s*[/-]\s*\d{2,4})?)?)$",
+    r"mls|nba|nhl|nfl|mlb|live|direto)(?:\s+\d{2,4}(?:\s*[/-]\s*\d{2,4})?)?|"
+    r"(?:,\s*match\s+of\s+the\s+week)?,\s*\d+\.\s*spieltag|"
+    r"en\s+vivo)$",
     re.I,
 )
 
 MATCHUP_SEP_RE = re.compile(r"\s+(?:vs\.?|v\.?|x|@|/|\bat\b)\s+", re.I)
+
+_HYPHEN_MATCHUP_SPORTS = frozenset({"Football", "Basketball", "Hockey", "American Football", "Baseball", "Rugby", "Handball"})
+_EPISODE_PREFIX_RE = re.compile(r"\bT\d+(?:\s*,\s*E\d+)?\s*:")
+_SEASON_RANGE_RE = re.compile(r"\b20\d{2}\s*[-/]\s*\d{2,4}\b")
+_HYPHEN_NON_TEAM_RE = re.compile(
+    r"\b(?:live|direto|en vivo|replay|reprise|highlights?|hlts|resumen(?:es)?|resumos?|show|stories|review|rewind|"
+    r"special|programme|programa|episode|ep\s*\d+|round|matchday|spieltag|journee|jornada|part\s*\d+|"
+    r"preview|previa|post|analyse|analysis|countdown|vorbericht|final|semifinal|quarterfinal|free|short|"
+    r"qualifying|practice|race|rennen|training|kompakt|film|years|into|premier league|la liga|laliga|"
+    r"serie a|ligue [12]|bundesliga|champions league|europa league|conference league|"
+    r"football|soccer|basketball|hockey|tennis|rugby|golf|boxing|ufc|nfl|nba|nhl|mlb|mls|"
+    r"sports?|deportes|futebol|futbol|melhor|legacy|derby|remix|social|build|match|partido|trending|semana|sky90|fu[ßs]{1,2}balldebatte|debatte)\b",
+    re.I,
+)
 
 TRAILING_DATE_OR_YEAR_RE = re.compile(
     r"\s*(?:\(\s*\d{1,2}[./-]\d{1,2}(?:[./-]\d{2,4})?\s*\)|\b\d{1,2}\.\d{1,2}(?:\.\d{2,4})?\b|\b(?:19|20)\d{2}\b)\s*$"
@@ -203,11 +221,31 @@ _TEAM_ALIASES = {
     "monchengladbach": "borussia monchengladbach",
     "fc bayern munchen": "bayern munich",
     "bayern munchen": "bayern munich",
+    "fc bayern monaco": "bayern munich",
+    "bayern monaco": "bayern munich",
+    "eintracht francoforte": "eintracht frankfurt",
     "atletico de madrid": "atletico madrid",
     "fc barcelona": "barcelona",
     "sevilla fc": "sevilla",
     "valencia cf": "valencia",
     "ca osasuna": "osasuna",
+    "rcd espanyol": "espanyol",
+    "rc celta": "celta vigo",
+    "rc celta de vigo": "celta vigo",
+    "real racing club": "racing santander",
+    "r racing club": "racing santander",
+    "malaga cf": "malaga",
+    "levante ud": "levante",
+    "deportivo alaves": "alaves",
+    "villarreal cf": "villarreal",
+    "getafe cf": "getafe",
+    "rayo vallecan": "rayo vallecano",
+    "betis": "real betis",
+    "fc liverpool": "liverpool",
+    "fc chelsea": "chelsea",
+    "fc arsenal": "arsenal",
+    "fc fulham": "fulham",
+    "fc brentford": "brentford",
     "asm clermont": "clermont",
     "clermont auvergne": "clermont",
     "sevilha": "sevilla",
@@ -658,7 +696,7 @@ def infer_sport_type(
         ("Formula 1", r"formule 1|formula 1|\bf1\b|auto racing|automobilisme"),
         ("American Football", r"football am[eé]ricain|\bnfl\b|super bowl|ncaa.*football|\bredzone\b"),
         ("Hockey", r"hockey|h[oó]quei|\bnhl\b|wse champions league"),
-        ("Football", r"\bfootball\b|f[uú]tbol|\bsoccer\b|\bmls\b|premier league|\blive\s+pl\b|^pl\s*:|super sunday|\bsnf\b|\bmnf\b|\bfnf\b|laliga|liga de campeones|champions league|europa league|conference league|ligue 1|ligue 2|bundesliga|serie a|\befl\b|\bspfl\b|scottish premiership|arkema premi[eè]re ligue|s[uü]per lig|eredivisie|fa cup|carabao cup|coupe de france|\bchampionship\s*-\s*\d+e\s*journ[eé]e"),
+        ("Football", r"\bfootball\b|f[uú]tbol|\bsoccer\b|\bmls\b|premier league|\blive\s+pl\b|^pl\s*:|super sunday|\bsnf\b|\bmnf\b|\bfnf\b|la\s*liga|spanish\s+primera\s+divisi[oó]n|liga de campeones|champions league|europa league|conference league|ligue 1|ligue 2|bundesliga|serie a|\befl\b|\bspfl\b|scottish premiership|arkema premi[eè]re ligue|s[uü]per lig|eredivisie|fa cup|carabao cup|coupe de france|\bchampionship\s*-\s*\d+e\s*journ[eé]e"),
         ("Tennis", r"tennis|open de madrid|madrid open|roland[- ]garros|wimbledon|coupe davis|davis cup|\batp\b|\bwta\b"),
         ("Baseball", r"baseball|\bmlb\b"),
         ("Basketball", r"basket-?ball|\bnba\b|betclic [eé]lite|euroleague"),
@@ -707,8 +745,8 @@ def infer_competition(
     haystack = " ".join([title, description or "", *categories]).lower()
     competition_terms = [
         ("Champions League", r"champions league|liga de campeones"),
-        ("LaLiga Hypermotion", r"laliga hypermotion"),
-        ("LaLiga", r"laliga ea sports|\blaliga\b"),
+        ("LaLiga Hypermotion", r"la\s*liga\s*(?:hypermotion|2)\b"),
+        ("LaLiga", r"la\s*liga\s+ea\s+sports|\bla\s*liga\b|spanish\s+primera\s+divisi[oó]n"),
         ("Premier League", r"(?<!caribbean )premier league|\blive\s+pl\b|^pl\s*:|\bsnf\b|\bmnf\b|\bfnf\b|super sunday"),
         ("MLS", r"\bmls\b|major league soccer|mls season pass"),
         ("Leagues Cup", r"leagues cup"),
@@ -829,13 +867,24 @@ def _normalize_team_side(value: str, *, include_us_nicknames: bool = False) -> s
     return _TEAM_ALIASES.get(norm, norm)
 
 
-def extract_matchup_key(title: str, subtitle: str | None = None) -> str | None:
+def _valid_hyphen_side(side: str) -> bool:
+    if not side or ":" in side or "(" in side or ")" in side:
+        return False
+    if not (1 <= len(side.split()) <= 5):
+        return False
+    if _SEASON_RANGE_RE.search(side):
+        return False
+    return not _HYPHEN_NON_TEAM_RE.search(_fold_plain(side))
+
+
+def extract_matchup_key(title: str, subtitle: str | None = None, *, allow_hyphen: bool = False) -> str | None:
     """Extract a canonical sorted 'team_a|team_b' matchup key if title/subtitle names a fixture."""
     include_us_nicknames = bool(re.search(r"\b(?:nfl|nba)\b", f"{title} {subtitle or ''}", re.I))
     for raw in (title, subtitle or ""):
         candidate = raw.strip()
         if not candidate:
             continue
+        had_episode_prefix = bool(_EPISODE_PREFIX_RE.search(candidate))
         while True:
             updated = WRAPPER_PREFIX_RE.sub("", candidate).strip()
             if updated == candidate:
@@ -846,12 +895,31 @@ def extract_matchup_key(title: str, subtitle: str | None = None) -> str | None:
             if updated == candidate:
                 break
             candidate = updated
+
+        left = right = sep_text = None
         match = MATCHUP_SEP_RE.search(candidate)
-        if not match:
+        if match:
+            sep_text = match.group(0).strip().lower()
+            left = candidate[:match.start()].strip(" :-–—|")
+            right = candidate[match.end():].strip(" :-–—|")
+        elif allow_hyphen or had_episode_prefix:
+            spaced_parts = re.split(r"\s+[-–—]\s+", candidate)
+            if len(spaced_parts) == 2:
+                l_cand, r_cand = spaced_parts[0].strip(), spaced_parts[1].strip()
+                if _valid_hyphen_side(l_cand) and _valid_hyphen_side(r_cand):
+                    left, right = l_cand, r_cand
+            if left is None and candidate.count("-") == 1:
+                l_cand, r_cand = (part.strip() for part in candidate.split("-", 1))
+                if (
+                    _valid_hyphen_side(l_cand)
+                    and _valid_hyphen_side(r_cand)
+                    and l_cand[0].isupper()
+                    and r_cand[0].isupper()
+                    and (had_episode_prefix or (" " in l_cand and " " in r_cand))
+                ):
+                    left, right = l_cand, r_cand
+        if left is None or right is None:
             continue
-        sep_text = match.group(0).strip().lower()
-        left = candidate[:match.start()].strip(" :-–—|")
-        right = candidate[match.end():].strip(" :-–—|")
         if not (2 <= len(left) <= 60 and 2 <= len(right) <= 60):
             continue
         if sum(c.isalpha() for c in left) < 2 or sum(c.isalpha() for c in right) < 2:
@@ -1033,6 +1101,12 @@ def add_program(programs_by_channel: dict, channel_id: str, program: dict, chann
                 merged["competition"] = infer_competition(
                     merged["title"], sport_context, merged["categories"], channel_id, channel_name
                 )
+            if not merged.get("matchupKey"):
+                merged["matchupKey"] = extract_matchup_key(
+                    merged["title"],
+                    merged.get("subtitle"),
+                    allow_hyphen=merged.get("sportType") in _HYPHEN_MATCHUP_SPORTS,
+                )
             for key in ("previouslyShown", "isNew", "isPremiere", "isPPV", "_xmlLive"):
                 if existing.get(key) or program.get(key):
                     merged[key] = True
@@ -1132,7 +1206,11 @@ def ingest_xmltv_root(
         competition = infer_competition(title, sport_context, categories, raw_channel_id, channel_name)
         previously_shown = programme.find("previously-shown") is not None
         xml_has_live_tag = programme.find("live") is not None
-        matchup_key = extract_matchup_key(title, subtitle)
+        matchup_key = extract_matchup_key(
+            title,
+            subtitle,
+            allow_hyphen=sport_type in _HYPHEN_MATCHUP_SPORTS,
+        )
         is_ppv = infer_is_ppv(raw_channel_id, channel_name, title, subtitle, description, categories)
         is_replay = infer_is_replay(title, subtitle, description, categories, previously_shown)
         is_live = infer_is_live(
@@ -1331,59 +1409,175 @@ def load_soccer_schedule(path: Path = SOCCER_SCHEDULE_PATH) -> dict | None:
     return {"startDate": start_date, "endDate": end_date, "fixtures": parsed_fixtures}
 
 
-def matches_soccer_schedule(program: dict, soccer_schedule: dict) -> bool | None:
-    """Return True if a Football matchup fits a real scheduled kickoff window, False if not, or None if out of scope."""
-    if program.get("sportType") != "Football":
+def _competition_from_espn_season_slug(slug: str) -> str | None:
+    lowered = slug.strip().lower()
+    if not lowered:
         return None
-    if program.get("isReplay"):
-        return None
+    if "english-premier-league" in lowered:
+        return "Premier League"
+    if "laliga-2" in lowered or "hypermotion" in lowered or "segunda-division" in lowered:
+        return "LaLiga Hypermotion"
+    if "spanish-liga-f" in lowered:
+        return "Liga F"
+    if "laliga" in lowered:
+        return "LaLiga"
+    if "italian-serie-a" in lowered:
+        return "Serie A"
+    if "italian-serie-b" in lowered:
+        return "Serie B"
+    if "ligue-1" in lowered:
+        return "Ligue 1"
+    if "ligue-2" in lowered:
+        return "Ligue 2"
+    if "german-2-bundesliga" in lowered:
+        return "2. Bundesliga"
+    if "german-bundesliga" in lowered:
+        return "Bundesliga"
+    if "uefa-champions-league" in lowered:
+        return "Champions League"
+    if "uefa-europa-league" in lowered:
+        return "Europa League"
+    if "uefa-europa-conference-league" in lowered:
+        return "Conference League"
+    if "english-league-championship" in lowered:
+        return "EFL Championship"
+    if "scottish-premiership" in lowered:
+        return "Scottish Premiership"
+    if "scottish-championship" in lowered:
+        return "Scottish Championship"
+    if "portuguese-primeira-liga" in lowered:
+        return "Primeira Liga"
+    if "turkish-super-lig" in lowered:
+        return "Süper Lig"
+    if "english-womens-super-league" in lowered:
+        return "FA Women's Super League"
+    if "eredivisie" in lowered:
+        return "Eredivisie"
+    if re.search(r"(?:^|-)mls(?:$|-)", lowered):
+        return "MLS"
+    return None
+
+
+def _is_womens_slug(slug: str) -> bool:
+    lowered = slug.lower()
+    return "women" in lowered or "liga-f" in lowered
+
+
+def _match_soccer_schedule_fixture(program: dict, soccer_schedule: dict) -> tuple[bool | None, dict | None]:
+    """Return (True, fixture) for a live kickoff match, (False, fixture|None) for non-live soccer, or (None, None) if out of scope."""
+    if program.get("sportType") not in ("Football", None, "Sports"):
+        return None, None
+    title = str(program.get("title") or "")
+    subtitle = program.get("subtitle")
+    description = program.get("description")
+    categories = list(program.get("categories") or [])
+    if infer_is_replay(title, subtitle, description, categories, False):
+        return None, None
     matchup_key = program.get("matchupKey")
     if not matchup_key:
-        return None
-    lowered_cats = {str(category).lower() for category in (program.get("categories") or [])}
+        return None, None
+    lowered_cats = {str(category).lower() for category in categories}
     if {"mls", "apple tv"} <= lowered_cats:
-        return None
+        return None, None
     parts = matchup_key.split("|")
     if len(parts) != 2:
-        return None
+        return None, None
     start_date = soccer_schedule.get("startDate")
     end_date = soccer_schedule.get("endDate")
     if not (isinstance(start_date, date) and isinstance(end_date, date)):
-        return None
+        return None, None
 
     start_dt = parse_iso_time(program["startAt"])
     end_dt = parse_iso_time(program["endAt"])
     if start_dt.date() < start_date or start_dt.date() > end_date:
-        return None
+        return None, None
 
+    program_is_womens = bool(re.search(r"\b(?:women'?s?|fem(?:inin[ae]?)?|femenino|liga\s*f)\b", f"{title} {subtitle or ''} {description or ''}", re.I))
     left, right = parts[0], parts[1]
+    live_matches: list[dict] = []
+    any_time_matches: list[dict] = []
     for fixture in soccer_schedule.get("fixtures") or []:
+        home_variants = fixture["homeVariants"]
+        away_variants = fixture["awayVariants"]
+        teams_match = (
+            (_soccer_teams_match(left, home_variants) and _soccer_teams_match(right, away_variants))
+            or (_soccer_teams_match(left, away_variants) and _soccer_teams_match(right, home_variants))
+        )
+        if not teams_match:
+            continue
+        any_time_matches.append(fixture)
         kickoff = fixture["kickoff"]
         delta_minutes = (start_dt - kickoff).total_seconds() / 60.0
         if not (-95 <= delta_minutes <= 25):
             continue
         if (end_dt - kickoff).total_seconds() < 45 * 60:
             continue
-        home_variants = fixture["homeVariants"]
-        away_variants = fixture["awayVariants"]
-        if (
-            (_soccer_teams_match(left, home_variants) and _soccer_teams_match(right, away_variants))
-            or (_soccer_teams_match(left, away_variants) and _soccer_teams_match(right, home_variants))
-        ):
-            return True
-    return False
+        live_matches.append(fixture)
+
+    if live_matches:
+        preferred = next((f for f in live_matches if _is_womens_slug(f["seasonSlug"]) == program_is_womens), live_matches[0])
+        return True, preferred
+    if any_time_matches:
+        preferred = next((f for f in any_time_matches if _is_womens_slug(f["seasonSlug"]) == program_is_womens), any_time_matches[0])
+        return False, preferred
+    if program.get("sportType") == "Football":
+        return False, None
+    return None, None
+
+
+def matches_soccer_schedule(program: dict, soccer_schedule: dict) -> bool | None:
+    """Return True if a Football matchup fits a real scheduled kickoff window, False if not, or None if out of scope."""
+    verdict, _ = _match_soccer_schedule_fixture(program, soccer_schedule)
+    return verdict
 
 
 def apply_soccer_schedule_filter(program: dict, soccer_schedule: dict | None) -> None:
     if not soccer_schedule:
         return
-    verdict = matches_soccer_schedule(program, soccer_schedule)
+    verdict, fixture = _match_soccer_schedule_fixture(program, soccer_schedule)
     if verdict is True:
         program["isLive"] = True
         program["isReplay"] = False
+        program.pop("previouslyShown", None)
+        if program.get("sportType") in (None, "Sports"):
+            program["sportType"] = "Football"
+        if not program.get("competition") and fixture:
+            comp = _competition_from_espn_season_slug(fixture["seasonSlug"])
+            if comp:
+                program["competition"] = comp
     elif verdict is False:
         program["isReplay"] = True
         program["isLive"] = False
+        if fixture and program.get("sportType") in (None, "Sports"):
+            program["sportType"] = "Football"
+
+
+def enrich_program_with_soccer_schedule(
+    program: dict,
+    soccer_schedule: dict | None,
+    *,
+    channel_id: str = "",
+    channel_name: str = "",
+) -> dict:
+    updated = dict(program)
+    title = str(updated.get("title") or "")
+    subtitle = updated.get("subtitle")
+    description = updated.get("description")
+    categories = list(updated.get("categories") or [])
+    sport_context = " ".join(part for part in (subtitle, description) if part) or None
+    if not updated.get("sportType"):
+        updated["sportType"] = infer_sport_type(title, sport_context, categories, channel_id, channel_name)
+    if not updated.get("competition"):
+        updated["competition"] = infer_competition(title, sport_context, categories, channel_id, channel_name)
+    if not updated.get("matchupKey"):
+        updated["matchupKey"] = extract_matchup_key(
+            title,
+            subtitle,
+            allow_hyphen=updated.get("sportType") in _HYPHEN_MATCHUP_SPORTS,
+        )
+    if soccer_schedule:
+        apply_soccer_schedule_filter(updated, soccer_schedule)
+    return updated
 
 
 def build_country_payload(

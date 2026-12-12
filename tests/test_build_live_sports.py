@@ -334,6 +334,124 @@ class BuildLiveSportsTest(unittest.TestCase):
             ["UEFA Champions League: Arsenal vs Real Madrid", "UEFA Champions League"],
         )
 
+    def test_soccer_schedule_promotes_es_mx_tr_and_skips_preshow_earliest(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            schedule_file = root / "soccer-schedule.json"
+            schedule_file.write_text(
+                json.dumps(
+                    {
+                        "generatedAt": "2026-12-12T10:00:00Z",
+                        "source": "espn-soccer-all-scoreboard",
+                        "window": {"startDate": "2026-12-12", "endDate": "2026-12-13"},
+                        "fixtures": [
+                            {
+                                "id": "ll1",
+                                "kickoffAt": "2026-12-12T13:00:00Z",
+                                "seasonSlug": "2026-27-laliga",
+                                "home": "Levante",
+                                "away": "Alavés",
+                            },
+                            {
+                                "id": "ll2",
+                                "kickoffAt": "2026-12-12T17:30:00Z",
+                                "seasonSlug": "2026-27-laliga",
+                                "home": "Málaga",
+                                "away": "Barcelona",
+                            },
+                        ],
+                    }
+                ),
+                encoding="utf-8",
+            )
+            soccer_schedule = build_live_sports.load_soccer_schedule(schedule_file)
+            self._write_payload(
+                root,
+                "premium-ES.json",
+                "ES",
+                [
+                    {
+                        "id": "MLALIGA.es",
+                        "name": "M LALIGA",
+                        "programs": [
+                            {
+                                "title": "LaLiga EA Sports - T16, E07: Málaga CF-FC Barcelona",
+                                "subtitle": "LaLiga EA Sports",
+                                "categories": ["Fútbol"],
+                                "sportType": "Football",
+                                "competition": "LaLiga",
+                                "isLive": False,
+                                "startAt": "2026-12-12T17:24:00Z",
+                                "endAt": "2026-12-12T19:30:00Z",
+                            }
+                        ],
+                    }
+                ],
+            )
+            self._write_payload(
+                root,
+                "premium-TR.json",
+                "TR",
+                [
+                    {
+                        "id": "SSport.tr",
+                        "name": "S SPORT",
+                        "programs": [
+                            {
+                                "title": "Malaga - Barcelona",
+                                "categories": ["Spor"],
+                                "sportType": "Football",
+                                "competition": "LaLiga",
+                                "isLive": False,
+                                "startAt": "2026-12-12T17:30:00Z",
+                                "endAt": "2026-12-12T19:30:00Z",
+                            }
+                        ],
+                    }
+                ],
+            )
+            self._write_payload(
+                root,
+                "premium-MX.json",
+                "MX",
+                [
+                    {
+                        "id": "SkySports16.mx",
+                        "name": "Canal Sky Sports 16",
+                        "programs": [
+                            {
+                                "title": "Levante vs. Alavés",
+                                "categories": [],
+                                "sportType": None,
+                                "competition": None,
+                                "isLive": True,
+                                "startAt": "2026-12-12T12:15:00Z",
+                                "endAt": "2026-12-12T13:00:00Z",
+                            },
+                            {
+                                "title": "Levante vs. Alavés",
+                                "categories": [],
+                                "sportType": None,
+                                "competition": None,
+                                "isLive": True,
+                                "startAt": "2026-12-12T13:00:00Z",
+                                "endAt": "2026-12-12T15:00:00Z",
+                            },
+                        ],
+                    }
+                ],
+            )
+
+            now = datetime(2026, 12, 12, 10, 0, tzinfo=timezone.utc)
+            payload = build_live_sports.build_live_sports_payload(root, now=now, soccer_schedule=soccer_schedule)
+
+        by_matchup = {ev["matchupKey"]: ev for ev in payload["picks"]}
+        self.assertIn("barcelona|malaga", by_matchup)
+        self.assertEqual({ch["country"] for ch in by_matchup["barcelona|malaga"]["channels"]}, {"ES", "TR"})
+        self.assertIn("alaves|levante", by_matchup)
+        self.assertEqual(by_matchup["alaves|levante"]["competition"], "LaLiga")
+        self.assertEqual(by_matchup["alaves|levante"]["channels"][0]["startAt"], "2026-12-12T13:00:00Z")
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -851,6 +851,200 @@ class BuildEditorPicksTest(unittest.TestCase):
         self.assertEqual(direct_pick["title"], "UEFA Champions League: Liverpool vs Porto")
         self.assertIsNone(direct_pick["competition"])
 
+    def test_la_liga_primera_ranking_espn_enrichment_and_prompt_guidance(self):
+        now = datetime(2026, 12, 12, 10, 0, tzinfo=timezone.utc)
+        schedule_file = None
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp)
+            schedule_file = path / "soccer-schedule.json"
+            schedule_file.write_text(
+                json.dumps(
+                    {
+                        "generatedAt": "2026-12-12T10:00:00Z",
+                        "source": "espn-soccer-all-scoreboard",
+                        "window": {"startDate": "2026-12-12", "endDate": "2026-12-13"},
+                        "fixtures": [
+                            {
+                                "id": "ll1",
+                                "kickoffAt": "2026-12-12T13:00:00Z",
+                                "seasonSlug": "2026-27-laliga",
+                                "home": "Levante",
+                                "away": "Alavés",
+                            },
+                            {
+                                "id": "ll2",
+                                "kickoffAt": "2026-12-12T17:30:00Z",
+                                "seasonSlug": "2026-27-laliga",
+                                "home": "Málaga",
+                                "away": "Barcelona",
+                            },
+                        ],
+                    }
+                ),
+                encoding="utf-8",
+            )
+            soccer_schedule = build_editor_picks.load_soccer_schedule(schedule_file)
+
+            # Canada TSN4 has Spanish Primera Division Soccer competing against 10 higher-ranked/noisy programs.
+            ca_programs = [
+                {
+                    "title": f"College Basketball {idx}",
+                    "subtitle": f"Team {idx} vs Team {idx + 1}",
+                    "description": "Live college hoops",
+                    "categories": ["Sports", "Basketball"],
+                    "sportType": "Basketball",
+                    "competition": "NCAA",
+                    "isLive": True,
+                    "startAt": f"2026-12-12T{11 + idx // 2:02d}:{(idx % 2) * 30:02d}:00Z",
+                    "endAt": f"2026-12-12T{13 + idx // 2:02d}:{(idx % 2) * 30:02d}:00Z",
+                }
+                for idx in range(11)
+            ]
+            ca_primera = {
+                "title": "Spanish Primera Division Soccer",
+                "subtitle": "Málaga CF vs. Barcelona",
+                "description": "La Liga coverage",
+                "categories": ["Sports", "Soccer"],
+                "sportType": "Football",
+                "competition": None,
+                "isLive": True,
+                "startAt": "2026-12-12T17:00:00Z",
+                "endAt": "2026-12-12T19:30:00Z",
+            }
+            self.write_country(
+                path,
+                "CA",
+                [
+                    {"id": "TSN1.ca", "name": "TSN1", "programs": ca_programs},
+                    {"id": "TSN4.ca", "name": "TSN4", "programs": [ca_primera]},
+                ],
+            )
+            self.write_country(
+                path,
+                "ES",
+                [
+                    {
+                        "id": "MLALIGA.es",
+                        "name": "M LALIGA",
+                        "programs": [
+                            {
+                                "title": "LaLiga EA Sports - T16, E07: Málaga CF-FC Barcelona",
+                                "subtitle": "LaLiga EA Sports",
+                                "categories": ["Fútbol"],
+                                "sportType": "Football",
+                                "competition": "LaLiga",
+                                "isLive": False,
+                                "startAt": "2026-12-12T17:24:00Z",
+                                "endAt": "2026-12-12T19:30:00Z",
+                            },
+                            {
+                                "title": "La Casa del Fútbol Previa - T2026, E03: Málaga CF - FC Barcelona",
+                                "subtitle": "La Casa del Fútbol Previa",
+                                "categories": ["Fútbol"],
+                                "sportType": "Football",
+                                "isLive": False,
+                                "startAt": "2026-12-12T16:30:00Z",
+                                "endAt": "2026-12-12T17:24:00Z",
+                            },
+                        ],
+                    }
+                ],
+            )
+            self.write_country(
+                path,
+                "TR",
+                [
+                    {
+                        "id": "SSport.tr",
+                        "name": "S SPORT",
+                        "programs": [
+                            {
+                                "title": "Malaga - Barcelona",
+                                "categories": ["Spor"],
+                                "sportType": "Football",
+                                "competition": "LaLiga",
+                                "isLive": False,
+                                "startAt": "2026-12-12T17:30:00Z",
+                                "endAt": "2026-12-12T19:30:00Z",
+                            }
+                        ],
+                    }
+                ],
+            )
+            self.write_country(
+                path,
+                "MX",
+                [
+                    {
+                        "id": "SkySports16.mx",
+                        "name": "Canal Sky Sports 16",
+                        "programs": [
+                            {
+                                "title": "Levante vs. Alavés",
+                                "categories": [],
+                                "sportType": None,
+                                "competition": None,
+                                "isLive": True,
+                                "startAt": "2026-12-12T12:15:00Z",
+                                "endAt": "2026-12-12T13:00:00Z",
+                            },
+                            {
+                                "title": "Levante vs. Alavés",
+                                "categories": [],
+                                "sportType": None,
+                                "competition": None,
+                                "isLive": True,
+                                "startAt": "2026-12-12T13:00:00Z",
+                                "endAt": "2026-12-12T15:00:00Z",
+                            },
+                        ],
+                    }
+                ],
+            )
+
+            candidates = build_editor_picks.collect_candidates(path, now, soccer_schedule=soccer_schedule)
+
+        by_country = {(c["country"], c["channelId"]): c for c in candidates}
+        self.assertIn(("CA", "TSN4.ca"), by_country)
+        self.assertEqual(build_editor_picks.league_rank(by_country[("CA", "TSN4.ca")]), 1)
+        self.assertEqual(len([c for c in candidates if c["country"] == "CA"]), 10)
+        self.assertIn(("ES", "MLALIGA.es"), by_country)
+        self.assertEqual(by_country[("ES", "MLALIGA.es")]["matchupKey"], "barcelona|malaga")
+        self.assertIn(("TR", "SSport.tr"), by_country)
+        self.assertEqual(build_editor_picks.league_rank(by_country[("TR", "SSport.tr")]), 1)
+        self.assertIn(("MX", "SkySports16.mx"), by_country)
+        self.assertEqual(by_country[("MX", "SkySports16.mx")]["startAt"], "2026-12-12T13:00:00Z")
+        self.assertEqual(by_country[("MX", "SkySports16.mx")]["competition"], "LaLiga")
+
+        # Explicit isLive=False must not be overridden by incidental "live" text in description.
+        self.assertFalse(
+            build_editor_picks.is_candidate(
+                {
+                    **self.program("Team A vs Team B", "2026-12-12T18:00:00Z", "2026-12-12T20:00:00Z"),
+                    "description": "Live coverage replay",
+                    "isLive": False,
+                },
+                now,
+            )
+        )
+        self.assertFalse(
+            build_editor_picks.is_candidate(
+                {
+                    **self.program("Team A vs Team B", "2026-12-12T18:00:00Z", "2026-12-12T20:00:00Z"),
+                    "description": "Live from Madrid",
+                    "isLive": False,
+                },
+                now,
+            )
+        )
+
+        # Verify LLM prompt contains promoted-club and marquee-club guidance.
+        opener = Mock(return_value=io.BytesIO(b'{"choices":[{"message":{"content":"{\\"picks\\":[]}"}}]}'))
+        build_editor_picks.select_with_opencode_go(candidates[:1], "key", opener=opener)
+        prompt_text = json.loads(opener.call_args.args[0].data)["messages"][1]["content"]
+        self.assertIn("promoted club", prompt_text)
+        self.assertIn("marquee top-5 European football clubs", prompt_text)
+
     def program(self, title, start, end="2026-09-04T21:00:00Z"):
         return {
             "title": title,

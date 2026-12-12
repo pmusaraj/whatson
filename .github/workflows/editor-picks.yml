@@ -66,6 +66,10 @@ jobs:
           done
           ls -la web/data web/data/uhf
 
+      - name: Fetch ESPN soccer schedule
+        run: |
+          python3 scripts/grab_soccer_schedule.py || echo "::warning::ESPN soccer schedule fetch failed; using deployed isLive flags"
+
       - name: Generate editor picks
         env:
           OPENCODE_GO_API_KEY: ${{ secrets.OPENCODE_GO_API_KEY }}

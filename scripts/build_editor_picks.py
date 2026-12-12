@@ -14,6 +14,11 @@ import unicodedata
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
+try:
+    from build_web_data import SOCCER_SCHEDULE_PATH, enrich_program_with_soccer_schedule, load_soccer_schedule
+except ModuleNotFoundError:
+    from scripts.build_web_data import SOCCER_SCHEDULE_PATH, enrich_program_with_soccer_schedule, load_soccer_schedule
+
 ROOT = Path(__file__).resolve().parents[1]
 WEB_DATA_DIR = ROOT / "web" / "data"
 OUTPUT_PATH = WEB_DATA_DIR / "editors-picks.json"
@@ -30,18 +35,19 @@ CANDIDATES_PER_COUNTRY = 10
 LOOKAHEAD_HOURS = 60
 SIMULCAST_WINDOW = timedelta(minutes=90)
 EXCLUDED = re.compile(
-    r"\b(replay|reprise|replica|repeticion|rediffusion|highlights?|hlts|resumen|magazine|news|noticias|"
+    r"\b(replay|reprise|replica|repeticion|rediffusion|highlights?|hlts|resumen(?:es)?|resumos?|magazine|news|noticias|"
     r"classic|archive|studio|preview|postgame|pregame|interview|tekrar|greatest(?:\s+games)?|retro|reload)\b",
     re.I,
 )
 TITLE_EXCLUDED = re.compile(
-    r"(?:\b(?:debrief|avant[- ]match|apres[- ]course|la grille|le podium|a venir|termine|pas de diffusion|"
+    r"(?:\b(?:debrief|avant[- ]match|apres[- ]match|apres[- ]course|la grille|le podium|a venir|termine|pas de diffusion|"
     r"chaine evenementielle|le plus grand des spectacles|format\s+(?:ufc|boxe|one)|"
     r"soccer saturday|match of (?:the|ze) day|match day review|canal football club|canal rugby club|"
     r"nba extra|nfl extra|salon vip|snl nfl|le club|gameday morning|sunday supplement|"
-    r"pre[- ]?match|reaction|catch[- ]?up|match centre|breakdown|notebook|on the fly|"
-    r"the franchise|fin des programmes|entre deux courses|avant-course|tnt sports original|"
-    r"fractionne|interieur sport)\b|^\s*(?:a venir|termine)\s*:|"
+    r"pre[- ]?match|previa|proximo partido|reaction|catch[- ]?up|match centre|breakdown|notebook|on the fly|"
+    r"the franchise|fin des programmes|entre deux courses|avant-course|vorbericht|die analyse|sky90|glanzparade|box2box|build[- ]?up|"
+    r"tnt sports original|fractionne|interieur sport|la casa del futbol post|el post de dazn)\b|"
+    r"^\s*(?:a venir|termine|post)\b|"
     r"^\s*(?:the match|(?:\.\.\s*)?programmes coming soon)\s*$|:\s*the match\s*$)",
     re.I,
 )
@@ -153,7 +159,7 @@ SECOND_TIER = re.compile(
     r"(?:efl|sky\s*bet|english)\s*championship|tff\s*1|1\s*lig|eerste\s*divisie|"
     r"challenger\s*pro\s*league|usl\s*championship|second\s*(?:tier|division))\b", re.I,
 )
-LEAGUES = [r"\bpremier league\b", r"\bla\s*liga\b", r"\bserie a\b", r"\bligue 1\b", r"\bbundesliga\b"]
+LEAGUES = [r"\bpremier league\b", r"\b(?:la\s*liga|spanish\s+primera\s+divisi[oó]n)\b", r"\bserie a\b", r"\bligue 1\b", r"\bbundesliga\b"]
 
 
 def league_rank(program):
@@ -161,10 +167,20 @@ def league_rank(program):
     if SECOND_TIER.search(text):
         return -1
     # Source headings beat inferred competition and incidental description mentions.
-    text = plain_text(" ".join(str(program.get(k) or "") for k in ("title", "subtitle")))
-    if re.search(r"cricket|\bt20\b", text + " " + " ".join(program.get("categories") or []) + " " + str(program.get("sportType") or ""), re.I):
+    title_sub = plain_text(" ".join(str(program.get(k) or "") for k in ("title", "subtitle")))
+    if re.search(r"cricket|\bt20\b", title_sub + " " + " ".join(program.get("categories") or []) + " " + str(program.get("sportType") or ""), re.I):
         return len(LEAGUES)
-    return next((rank for rank, pattern in enumerate(LEAGUES) if re.search(pattern, text)), len(LEAGUES))
+    direct = next((rank for rank, pattern in enumerate(LEAGUES) if re.search(pattern, title_sub)), None)
+    if direct is not None:
+        return direct
+    competition = plain_text(program.get("competition") or "")
+    if competition:
+        comp_rank = next((rank for rank, pattern in enumerate(LEAGUES) if re.search(pattern, competition)), None)
+        if comp_rank is not None:
+            if comp_rank == 0 and re.search(r"\b(?:argentine|caribbean|indian|scottish|portuguese|turkish|primera|division|league|liga)\b", title_sub):
+                return len(LEAGUES)
+            return comp_rank
+    return len(LEAGUES)
 
 
 def is_candidate(program, now, aired_earlier=False):
@@ -184,20 +200,22 @@ def is_candidate(program, now, aired_earlier=False):
     if not is_sport and explicitly_new:
         return True
     is_us_open = is_us_open_program(program)
-    is_live = program.get("isLive") is True or any(
-        LIVE.search(str(program.get(key) or "")) for key in ("title", "subtitle", "description")
+    is_live = program.get("isLive") is True or (
+        program.get("isLive") is not False
+        and any(LIVE.search(str(program.get(key) or "")) for key in ("title", "subtitle", "description"))
     )
     return bool((is_sport and (is_live or {"mls", "apple tv"} <= categories)) or is_us_open)
 
 
 def candidate_score(candidate):
     title = candidate["title"]
+    text = f"{title} {candidate.get('subtitle') or ''}"
     return (
         3 * bool(candidate.get("highlightType") == "liveSport")
         + 2 * bool(candidate.get("isNew") or candidate.get("isPremiere") or FIRST_EPISODE.search(str(candidate.get("episode") or "")))
         + sum(bool(candidate.get(key)) for key in ("competition", "sportType", "subtitle", "description", "originalDate"))
-        + 2 * bool(re.search(r"\b(vs?\.?|x)\b", title, re.I))
-        + bool(re.search(r"world cup|champions|premier league|la ?liga|formula 1|\b(nfl|nba|nhl|mlb|mls)\b", title, re.I))
+        + 2 * bool(candidate.get("matchupKey") or re.search(r"\b(vs?\.?|x)\b", text, re.I))
+        + bool(re.search(r"world cup|champions|premier league|la ?liga|spanish primera divisi[oó]n|formula 1|\b(nfl|nba|nhl|mlb|mls)\b", text, re.I))
     )
 
 
@@ -208,6 +226,8 @@ def plain_text(value):
 def candidate_event_key(candidate):
     title = plain_text(candidate["title"])
     rank = league_rank(candidate)
+    if candidate.get("matchupKey"):
+        return (rank, candidate["matchupKey"])
     # ponytail: exact team names, only known league wrappers; leave aliases to expansion.
     if 0 <= rank < len(LEAGUES):
         league = LEAGUES[rank] + (r"(?: ea sports)?" if rank == 1 else "")
@@ -220,17 +240,28 @@ def candidate_event_key(candidate):
     return tuple(normalized_title(candidate.get(key) or "") for key in ("title", "subtitle", "description"))
 
 
-def collect_candidates(data_dir=WEB_DATA_DIR, now=None, *, broad=False):
+def collect_candidates(data_dir=WEB_DATA_DIR, now=None, *, broad=False, soccer_schedule=None):
     now = now or datetime.now(timezone.utc)
     deduped = {}
     entries = []
     for path in sorted([*Path(data_dir).glob("[A-Z][A-Z].json"), *Path(data_dir).glob("premium-*.json")]):
         payload = json.loads(path.read_text(encoding="utf-8"))
         for channel in payload.get("channels") or []:
+            channel_id = str(channel.get("id") or "")
+            channel_name = str(channel.get("name") or "")
             for program in channel.get("programs") or []:
+                if soccer_schedule is not None:
+                    program = enrich_program_with_soccer_schedule(
+                        program,
+                        soccer_schedule,
+                        channel_id=channel_id,
+                        channel_name=channel_name,
+                    )
                 entries.append((payload, channel, program))
     earliest = {}
     for payload, _, program in entries:
+        if program.get("isReplay") is True:
+            continue
         key = (payload.get("country"), repetition_key(program), normalized_title(program.get("description") or "") if broad else "")
         try:
             earliest[key] = min(earliest.get(key, parse_time(program["startAt"])), parse_time(program["startAt"]))
@@ -239,7 +270,7 @@ def collect_candidates(data_dir=WEB_DATA_DIR, now=None, *, broad=False):
     for payload, channel, program in entries:
         key = (payload.get("country"), repetition_key(program), normalized_title(program.get("description") or "") if broad else "")
         try:
-            aired_earlier = parse_time(program["startAt"]) > earliest[key] + (SIMULCAST_WINDOW if broad else timedelta(minutes=30))
+            aired_earlier = key in earliest and parse_time(program["startAt"]) > earliest[key] + (SIMULCAST_WINDOW if broad else timedelta(minutes=30))
         except (KeyError, TypeError, ValueError):
             aired_earlier = False
         eligible = is_current_original if broad else is_candidate
@@ -264,6 +295,7 @@ def collect_candidates(data_dir=WEB_DATA_DIR, now=None, *, broad=False):
             "categories": (program.get("categories") or [])[:6],
             "sportType": program.get("sportType"),
             "competition": program.get("competition"),
+            "matchupKey": program.get("matchupKey"),
             "highlightType": "liveSport" if is_sport and not is_quality_programme else "freshProgramme",
             "startAt": program.get("startAt"),
             "endAt": program.get("endAt"),
@@ -484,8 +516,10 @@ def select_with_opencode_go(candidates, api_key, opener=urllib.request.urlopen, 
         "Consider the supplied global list across all countries; do not enforce country quotas. "
         "Select only genuinely live sports events; exclude series, films, and documentaries for now. "
         "Exclude second-tier and lower-division leagues in every country. "
+        "Trust each candidate's competition metadata: any fixture in top-flight La Liga (La Liga EA Sports), Premier League, Serie A, Ligue 1, or Bundesliga is first-tier even when a club was recently promoted from a lower division—never exclude top-flight matches because of a promoted club. "
         "Include worthwhile Serie A, Ligue 1 and Bundesliga fixtures, not just English and Spanish football. "
         "Prioritize leagues in this order: Premier League, La Liga, Serie A, Ligue 1, Bundesliga. "
+        "Prioritize marquee top-5 European football clubs (such as Barcelona, Real Madrid, Atlético Madrid, Manchester City, Liverpool, Arsenal, Chelsea, Manchester United, Bayern Munich, PSG, Inter, AC Milan, Juventus, Napoli) ahead of lower-priority fixtures or rugby matches. "
         "Reject reruns, highlights, studio shows, generic listings, routine episodes, and uncertain entries. "
         "Group different channels and language translations of the same broadcast into one event. "
         "Include every supplied ID for a selected event when it is the same broadcast. "
@@ -601,10 +635,10 @@ def select_with_opencode_go(candidates, api_key, opener=urllib.request.urlopen, 
         print(f"warning: editor-pick model {model} unusable; trying next model: {model_error}", file=sys.stderr)
 
 
-def expand_with_opencode_go(picks, api_key, data_dir=WEB_DATA_DIR, now=None, opener=urllib.request.urlopen):
+def expand_with_opencode_go(picks, api_key, data_dir=WEB_DATA_DIR, now=None, opener=urllib.request.urlopen, *, soccer_schedule=None):
     if not picks:
         return []
-    pool = collect_candidates(data_dir, now, broad=True)
+    pool = collect_candidates(data_dir, now, broad=True, soccer_schedule=soccer_schedule)
     by_slot = {(c["country"], c["channelId"], c["startAt"], c["endAt"], c["title"]): c for c in pool}
     groups = []
     for pick in picks:
@@ -706,6 +740,8 @@ def main(argv=None):
     parser.add_argument("--output", type=Path, default=OUTPUT_PATH, help="Picks JSON destination.")
     parser.add_argument("--dump-candidates", type=Path, default=None,
                         help="Write the candidate pool to this path and exit before any model request.")
+    parser.add_argument("--soccer-schedule", type=Path, default=SOCCER_SCHEDULE_PATH,
+                        help="Optional ESPN soccer schedule JSON used to trust live kickoffs.")
     args = parser.parse_args(argv)
     now = datetime.now(timezone.utc)
     picks = []
@@ -713,7 +749,8 @@ def main(argv=None):
         data_dir = args.data_dir
         if args.from_url:
             data_dir = fetch_live_data(args.from_url, data_dir)
-        candidates = collect_candidates(data_dir, now=now)
+        soccer_schedule = load_soccer_schedule(args.soccer_schedule) if args.soccer_schedule else None
+        candidates = collect_candidates(data_dir, now=now, soccer_schedule=soccer_schedule)
         if args.dump_candidates is not None:
             args.dump_candidates.write_text(json.dumps(candidates, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
             print(f"Wrote {len(candidates)} candidates to {args.dump_candidates}", flush=True)
@@ -723,7 +760,7 @@ def main(argv=None):
             raise ValueError("OPENCODE_GO_API_KEY is not configured")
         picks = select_with_opencode_go(candidates, api_key) if candidates else []
         try:
-            picks = expand_with_opencode_go(picks, api_key, data_dir=data_dir, now=now)
+            picks = expand_with_opencode_go(picks, api_key, data_dir=data_dir, now=now, soccer_schedule=soccer_schedule)
         except ValueError as error:
             print(f"warning: expansion rejected; keeping validated selections: {error}", file=sys.stderr)
         write_output(picks, now=now, output_path=args.output)

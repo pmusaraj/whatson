@@ -19,13 +19,17 @@ try:
         LIVE_SIGNAL_RE,
         PPV_SIGNAL_RE,
         REPLAY_OR_SHOULDER_RE,
+        SOCCER_SCHEDULE_PATH,
         SPORT_KEYWORDS,
+        _HYPHEN_MATCHUP_SPORTS,
         _NON_SPORTS_CHANNEL_RE,
         _TITLE_REPLAY_OR_SHOULDER_RE,
         canonical_network_id,
+        enrich_program_with_soccer_schedule,
         extract_matchup_key,
         infer_competition,
         infer_sport_type,
+        load_soccer_schedule,
     )
 except ModuleNotFoundError:
     from scripts.build_web_data import (
@@ -34,13 +38,17 @@ except ModuleNotFoundError:
         LIVE_SIGNAL_RE,
         PPV_SIGNAL_RE,
         REPLAY_OR_SHOULDER_RE,
+        SOCCER_SCHEDULE_PATH,
         SPORT_KEYWORDS,
+        _HYPHEN_MATCHUP_SPORTS,
         _NON_SPORTS_CHANNEL_RE,
         _TITLE_REPLAY_OR_SHOULDER_RE,
         canonical_network_id,
+        enrich_program_with_soccer_schedule,
         extract_matchup_key,
         infer_competition,
         infer_sport_type,
+        load_soccer_schedule,
     )
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -189,7 +197,11 @@ def is_eligible_airing(
     if program.get("isLive") is False and not is_ppv:
         return False
 
-    matchup_key = program.get("matchupKey") or extract_matchup_key(title, subtitle)
+    matchup_key = program.get("matchupKey") or extract_matchup_key(
+        title,
+        subtitle,
+        allow_hyphen=sport_type in _HYPHEN_MATCHUP_SPORTS,
+    )
     if matchup_key or is_ppv or {"mls", "apple tv"} <= categories or US_OPEN_RE.search(combined):
         return True
 
@@ -201,6 +213,7 @@ def collect_live_sports_airings(
     now: datetime | None = None,
     *,
     lookahead_hours: int = DEFAULT_LOOKAHEAD_HOURS,
+    soccer_schedule: dict | None = None,
 ) -> list[dict]:
     now = now or datetime.now(timezone.utc)
     data_path = Path(data_dir)
@@ -214,8 +227,19 @@ def collect_live_sports_airings(
         payload = json.loads(path.read_text(encoding="utf-8"))
         country = payload.get("country")
         for channel in payload.get("channels") or []:
+            channel_id = str(channel.get("id") or "")
+            channel_name = str(channel.get("name") or channel_id)
             for program in channel.get("programs") or []:
+                if soccer_schedule is not None:
+                    program = enrich_program_with_soccer_schedule(
+                        program,
+                        soccer_schedule,
+                        channel_id=channel_id,
+                        channel_name=channel_name,
+                    )
                 entries.append((from_premium, payload, channel, program))
+                if program.get("isReplay") is True:
+                    continue
                 rep = repetition_key(program)
                 if not rep:
                     continue
@@ -258,7 +282,11 @@ def collect_live_sports_airings(
         sport_context = " ".join(part for part in (subtitle, description) if part) or None
         sport_type = program.get("sportType") or infer_sport_type(title, sport_context, categories, channel_id, channel_name)
         competition = program.get("competition") or infer_competition(title, sport_context, categories, channel_id, channel_name)
-        matchup_key = program.get("matchupKey") or extract_matchup_key(title, subtitle)
+        matchup_key = program.get("matchupKey") or extract_matchup_key(
+            title,
+            subtitle,
+            allow_hyphen=sport_type in _HYPHEN_MATCHUP_SPORTS,
+        )
         canon = channel.get("canonicalNetworkId") or canonical_network_id(channel_id, channel_name, country)
         is_non_sport_channel = bool(_NON_SPORTS_CHANNEL_RE.search(channel_id) or _NON_SPORTS_CHANNEL_RE.search(channel_name))
         is_ppv = False if is_non_sport_channel else (
@@ -405,9 +433,15 @@ def build_live_sports_payload(
     now: datetime | None = None,
     *,
     lookahead_hours: int = DEFAULT_LOOKAHEAD_HOURS,
+    soccer_schedule: dict | None = None,
 ) -> dict:
     now = now or datetime.now(timezone.utc)
-    airings = collect_live_sports_airings(data_dir, now=now, lookahead_hours=lookahead_hours)
+    airings = collect_live_sports_airings(
+        data_dir,
+        now=now,
+        lookahead_hours=lookahead_hours,
+        soccer_schedule=soccer_schedule,
+    )
     events = group_live_sports(airings)
     return {
         "generatedAt": now.astimezone(timezone.utc).isoformat().replace("+00:00", "Z"),
@@ -436,9 +470,11 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--data-dir", type=Path, default=WEB_DATA_DIR, help="Guide JSON directory (default: web/data).")
     parser.add_argument("--output", type=Path, default=OUTPUT_PATH, help="Live sports JSON destination.")
     parser.add_argument("--lookahead-hours", type=int, default=DEFAULT_LOOKAHEAD_HOURS, help="Lookahead window in hours.")
+    parser.add_argument("--soccer-schedule", type=Path, default=SOCCER_SCHEDULE_PATH, help="Optional ESPN soccer schedule JSON.")
     args = parser.parse_args(argv)
 
-    payload = build_live_sports_payload(args.data_dir, lookahead_hours=args.lookahead_hours)
+    soccer_schedule = load_soccer_schedule(args.soccer_schedule) if args.soccer_schedule else None
+    payload = build_live_sports_payload(args.data_dir, lookahead_hours=args.lookahead_hours, soccer_schedule=soccer_schedule)
     write_live_sports_output(payload, args.output)
     try:
         display = args.output.relative_to(ROOT)

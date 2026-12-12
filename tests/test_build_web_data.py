@@ -507,6 +507,193 @@ class BuildWebDataTest(unittest.TestCase):
             self.assertTrue(by_title["Chelsea v Liverpool"]["isLive"])
             self.assertFalse(by_title["Chelsea v Liverpool"]["isReplay"])
 
+    def test_hyphenated_matchups_and_primera_division_inference(self):
+        self.assertEqual(
+            build_web_data.extract_matchup_key("LaLiga EA Sports - T16, E07: Málaga CF-FC Barcelona"),
+            "barcelona|malaga",
+        )
+        self.assertEqual(
+            build_web_data.extract_matchup_key("LaLiga EA Sports - T16, E02: Real Betis-Real Racing Club"),
+            "racing santander|real betis",
+        )
+        self.assertEqual(
+            build_web_data.extract_matchup_key("LaLiga EA Sports - T16, E06: Levante UD-Deportivo Alavés"),
+            "alaves|levante",
+        )
+        self.assertEqual(
+            build_web_data.extract_matchup_key("LaLiga EA Sports - T16, E10: Villarreal CF-Rayo Vallecano"),
+            "rayo vallecano|villarreal",
+        )
+        self.assertEqual(
+            build_web_data.extract_matchup_key("Malaga - Barcelona", allow_hyphen=True),
+            "barcelona|malaga",
+        )
+        self.assertEqual(
+            build_web_data.extract_matchup_key("TSG 1899 Hoffenheim - FC Bayern Monaco", allow_hyphen=True),
+            "bayern munich|tsg 1899 hoffenheim",
+        )
+        self.assertEqual(
+            build_web_data.extract_matchup_key("Borussia Dortmund - FC Augsburg", allow_hyphen=True),
+            "borussia dortmund|fc augsburg",
+        )
+        self.assertEqual(
+            build_web_data.extract_matchup_key("Live PL: FC Liverpool - Leeds United, 15. Spieltag", allow_hyphen=True),
+            "leeds united|liverpool",
+        )
+        self.assertEqual(
+            build_web_data.extract_matchup_key("Atlético de Madrid vs. ValenciaEn Vivo"),
+            "atletico madrid|valencia",
+        )
+
+        for non_matchup, allow_hyphen in [
+            ("Gru 3 - Mi villano favorito", False),
+            ("F1: Rennen - GP Las Vegas", False),
+            ("Sail GP - Racing on the Edge", False),
+            ("Live BL: Sky90 - Die Fußballdebatte", True),
+            ("Premier League Stories 2025-26 - Park Ji-Sung", True),
+            ("Previa - T2026, E32: J16 Real Betis - Racing de Santander", True),
+            ("Resúmenes DAZN LaLiga EA Sports - T16, E07: Málaga CF - FC Barcelona", True),
+        ]:
+            with self.subTest(non_matchup=non_matchup):
+                self.assertIsNone(build_web_data.extract_matchup_key(non_matchup, allow_hyphen=allow_hyphen))
+
+        self.assertEqual(build_web_data.infer_sport_type("Spanish Primera Division Soccer", "Málaga CF vs. Barcelona", []), "Football")
+        self.assertEqual(build_web_data.infer_competition("Spanish Primera Division Soccer", "Málaga CF vs. Barcelona", []), "LaLiga")
+        self.assertEqual(build_web_data.infer_competition("LaLiga 2: Cádiz vs Eibar", None, []), "LaLiga Hypermotion")
+        self.assertEqual(build_web_data.infer_competition("LaLiga Hypermotion - J18", None, []), "LaLiga Hypermotion")
+
+    def test_soccer_schedule_trusted_for_espn_live_and_replay_flags(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            schedule_path = root / "soccer-schedule.json"
+            schedule_path.write_text(
+                json.dumps(
+                    {
+                        "generatedAt": "2026-12-12T10:00:00Z",
+                        "source": "espn-soccer-all-scoreboard",
+                        "window": {"startDate": "2026-12-12", "endDate": "2026-12-13"},
+                        "fixtures": [
+                            {
+                                "id": "ll1",
+                                "kickoffAt": "2026-12-12T13:00:00Z",
+                                "seasonSlug": "2026-27-laliga",
+                                "home": "Levante",
+                                "away": "Alavés",
+                            },
+                            {
+                                "id": "ll2",
+                                "kickoffAt": "2026-12-12T17:30:00Z",
+                                "seasonSlug": "2026-27-laliga",
+                                "home": "Málaga",
+                                "away": "Barcelona",
+                            },
+                        ],
+                    }
+                ),
+                encoding="utf-8",
+            )
+            schedule = build_web_data.load_soccer_schedule(schedule_path)
+            assert schedule is not None
+
+            es_guide = root / "es.xml"
+            es_guide.write_text(
+                """<?xml version="1.0" encoding="UTF-8"?>
+<tv>
+  <channel id="MLALIGA.es"><display-name>M LALIGA</display-name></channel>
+  <channel id="DAZNLALIGA.es"><display-name>DAZN LALIGA</display-name></channel>
+  <programme start="20261212172400 +0000" stop="20261212193000 +0000" channel="MLALIGA.es">
+    <title>LaLiga EA Sports - T16, E07: Málaga CF-FC Barcelona</title>
+    <sub-title>LaLiga EA Sports</sub-title>
+    <category>Fútbol</category>
+    <previously-shown/>
+  </programme>
+  <programme start="20261212172400 +0000" stop="20261212180000 +0000" channel="DAZNLALIGA.es">
+    <title>Resúmenes DAZN LaLiga EA Sports - T16, E07: Málaga CF - FC Barcelona</title>
+    <category>Fútbol</category>
+  </programme>
+</tv>
+""",
+                encoding="utf-8",
+            )
+            mx_guide = root / "mx.xml"
+            mx_guide.write_text(
+                """<?xml version="1.0" encoding="UTF-8"?>
+<tv>
+  <channel id="SkySports16.mx"><display-name>Canal Sky Sports 16</display-name></channel>
+  <channel id="SkySports1.mx"><display-name>Canal Sky Sports 1</display-name></channel>
+  <programme start="20261212121500 +0000" stop="20261212130000 +0000" channel="SkySports16.mx">
+    <title>Levante vs. Alavés</title>
+  </programme>
+  <programme start="20261212130000 +0000" stop="20261212150000 +0000" channel="SkySports16.mx">
+    <title>Levante vs. Alavés</title>
+  </programme>
+  <programme start="20261212173000 +0000" stop="20261212193000 +0000" channel="SkySports16.mx">
+    <title>Málaga vs. Barcelona</title>
+  </programme>
+  <programme start="20261212193000 +0000" stop="20261212213000 +0000" channel="SkySports16.mx">
+    <title>Málaga vs. Barcelona</title>
+  </programme>
+  <programme start="20261212180000 +0000" stop="20261212203000 +0000" channel="SkySports1.mx">
+    <title>New York Rangers vs. Detroit Red Wings</title>
+  </programme>
+</tv>
+""",
+                encoding="utf-8",
+            )
+
+            now = datetime(2026, 12, 12, 10, 0, tzinfo=timezone.utc)
+            es_payload = build_web_data.build_country_payload(
+                "ES",
+                [build_web_data.LocalGuide(es_guide, "Movistar", "movistar")],
+                root,
+                now,
+                premium_sports_only=True,
+                soccer_schedule=schedule,
+            )
+            mx_payload = build_web_data.build_country_payload(
+                "MX",
+                [build_web_data.LocalGuide(mx_guide, "Sky MX", "sky-mx")],
+                root,
+                now,
+                premium_sports_only=True,
+                soccer_schedule=schedule,
+            )
+
+        es_by_ch = {ch["id"]: ch["programs"] for ch in es_payload["channels"]}
+        es_live = es_by_ch["MLALIGA.es"][0]
+        es_hlts = es_by_ch["DAZNLALIGA.es"][0]
+        self.assertTrue(es_live["isLive"])
+        self.assertFalse(es_live["isReplay"])
+        self.assertNotIn("previouslyShown", es_live)
+        self.assertEqual(es_live["matchupKey"], "barcelona|malaga")
+        self.assertTrue(es_hlts["isReplay"])
+        self.assertFalse(es_hlts["isLive"])
+
+        mx_by_ch = {ch["id"]: ch["programs"] for ch in mx_payload["channels"]}
+        preshow, levante_live, barca_live, barca_replay = mx_by_ch["SkySports16.mx"]
+        self.assertFalse(preshow["isLive"])
+        self.assertTrue(preshow["isReplay"])
+        self.assertEqual(preshow["sportType"], "Football")
+
+        self.assertTrue(levante_live["isLive"])
+        self.assertFalse(levante_live["isReplay"])
+        self.assertEqual(levante_live["sportType"], "Football")
+        self.assertEqual(levante_live["competition"], "LaLiga")
+
+        self.assertTrue(barca_live["isLive"])
+        self.assertFalse(barca_live["isReplay"])
+        self.assertEqual(barca_live["sportType"], "Football")
+        self.assertEqual(barca_live["competition"], "LaLiga")
+
+        self.assertFalse(barca_replay["isLive"])
+        self.assertTrue(barca_replay["isReplay"])
+        self.assertEqual(barca_replay["sportType"], "Football")
+
+        nhl = mx_by_ch["SkySports1.mx"][0]
+        self.assertTrue(nhl["isLive"])
+        self.assertFalse(nhl["isReplay"])
+        self.assertIsNone(nhl["sportType"])
+
 
 if __name__ == "__main__":
     unittest.main()
