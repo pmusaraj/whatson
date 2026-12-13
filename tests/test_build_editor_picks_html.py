@@ -67,3 +67,49 @@ class EditorPicksHtmlTest(unittest.TestCase):
                 self.assertIn(">Barcelona</span>", html)
                 self.assertIn(">Manchester City</span>", html)
                 self.assertNotIn("UEFA Champions League: Barcelona", html)
+
+    def test_splits_at_matchups_and_resolves_nhl_nfl_nba_logos(self):
+        now = datetime(2026, 9, 14, 12, tzinfo=timezone.utc)
+        cases = [
+            ("Vancouver Canucks at Los Angeles Kings — NHL", "NHL", "Hockey", "Vancouver Canucks", "Los Angeles Kings", "images/team-logos/nhl/vancouver-canucks.png", "images/team-logos/nhl/los-angeles-kings.png"),
+            ("Chicago Bears at Miami Dolphins — NFL", "NFL", "American Football", "Chicago Bears", "Miami Dolphins", "chicago-bears_small_circle_badge.png", "miami-dolphins_small_circle_badge.png"),
+            ("Toronto Raptors at Oklahoma City Thunder — NBA", "NBA", "Basketball", "Toronto Raptors", "Oklahoma City Thunder", "toronto-raptors_small_circle_badge.png", "oklahoma-city-thunder_small_circle_badge.png"),
+            ("Philadelphia 76ers @ Orlando Magic — NBA", "NBA", "Basketball", "Philadelphia 76ers", "Orlando Magic", "philadelphia-76ers_small_circle_badge.png", "orlando-magic_small_circle_badge.png"),
+            ("NHL Hockey: Boston Bruins at Carolina Hurricanes", "NHL", "Hockey", "Boston Bruins", "Carolina Hurricanes", "images/team-logos/nhl/boston-bruins.png", "images/team-logos/nhl/carolina-hurricanes.png"),
+        ]
+        for title, comp, sport, home, away, home_logo, away_logo in cases:
+            with self.subTest(title=title):
+                pick = {
+                    "title": title,
+                    "competition": comp,
+                    "sportType": sport,
+                    "highlightType": "liveSport",
+                    "startAt": "2026-09-14T19:00:00Z",
+                    "channels": [{"country": "US", "channelName": "ESPN", "endAt": "2026-09-14T22:00:00Z"}],
+                }
+                self.assertEqual(picks_html.split_teams(pick), (home, away))
+                html = picks_html.render_picks([pick], now)
+                self.assertEqual(html.count('class="editor-pick-team"'), 2)
+                self.assertEqual(html.count('class="editor-pick-crest-logo"'), 2)
+                self.assertIn(f">{home}</span>", html)
+                self.assertIn(f">{away}</span>", html)
+                self.assertIn(home_logo, html)
+                self.assertIn(away_logo, html)
+
+        for title, comp, sport in [
+            ("UFC Fight Night at O2 Arena", "UFC", "Combat sports"),
+            ("PGA Tour: Championship at Augusta", None, "Golf"),
+        ]:
+            with self.subTest(non_matchup=title):
+                pick = {
+                    "title": title,
+                    "competition": comp,
+                    "sportType": sport,
+                    "highlightType": "liveSport",
+                    "startAt": "2026-09-14T19:00:00Z",
+                    "channels": [{"country": "US", "channelName": "ESPN", "endAt": "2026-09-14T22:00:00Z"}],
+                }
+                self.assertIsNone(picks_html.split_teams(pick))
+                html = picks_html.render_picks([pick], now)
+                self.assertEqual(html.count('class="editor-pick-team"'), 1)
+                self.assertNotIn("editor-pick-crest-logo", html)

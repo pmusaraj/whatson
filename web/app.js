@@ -263,7 +263,7 @@ async function loadGuideData() {
   const [data, picks, logos] = await Promise.all([
     loadJson("data/countries.json"),
     loadJson("data/editors-picks.json").catch(() => ({ picks: [] })),
-    loadJson("data/team-logos.json").catch(() => ({})),
+    loadJson("data/team-logos.json?v=2").catch(() => ({})),
   ]);
   state.teamLogos = logos && typeof logos === "object" ? logos : {};
   state.countries = data.countries;
@@ -1104,7 +1104,7 @@ function pickDisplayTitle(pick) {
   for (const name of labels) {
     const label = name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
     const stripped = title
-      .replace(new RegExp(`^(?:uefa\\s+)?${label}\\s*[:\\u2014\\u2013-]\\s*`, "i"), "")
+      .replace(new RegExp(`^(?:uefa\\s+)?${label}(?:\\s+(?:football|basketball|hockey|baseball|soccer))?\\s*[:\\u2014\\u2013-]\\s*`, "i"), "")
       .replace(new RegExp(`\\s*(?:\u2014|\u2013|-)\\s*(?:uefa\\s+)?${label}$|\\s*\\((?:uefa\\s+)?${label}\\)$`, "i"), "");
     if (stripped && stripped !== title) return stripped;
   }
@@ -1291,12 +1291,54 @@ function editorPickCrest(name) {
   return `<span class="editor-pick-crest" aria-hidden="true">${escapeHtml(initials)}<img class="editor-pick-crest-logo" src="${escapeHtml(logo)}" alt="" loading="lazy" onerror="this.parentNode.style.background='#69635b';this.remove()"></span>`;
 }
 
+const NON_TEAM_AT_SPORTS = new Set([
+  "golf",
+  "tennis",
+  "cycling",
+  "boxing",
+  "mma",
+  "combat sports",
+  "motorsport",
+  "motorsports",
+  "formula 1",
+  "f1",
+  "motogp",
+  "ufc",
+  "athletics",
+  "swimming",
+  "skiing",
+  "surfing",
+  "sailing",
+  "triathlon",
+  "wrestling",
+  "badminton",
+  "squash",
+  "poker",
+]);
+const NON_TEAM_AT_SIDE_RE = /\b(?:fight night|grand prix|championship|invitational|open|tour|stage|preliminary|main card|arena|stadium|garden|home)\b/i;
+
 function editorPickTeams(pick) {
-  const parts = pickDisplayTitle(pick).split(/\s+vs\.?\s+|\s+v\s+/i);
-  if (parts.length !== 2) return null;
-  const home = parts[0].trim();
-  const away = parts[1].split(/\s+[\u2014\u2013-]\s+/)[0].trim();
-  return home && away ? { home, away } : null;
+  const title = pickDisplayTitle(pick);
+  const vsParts = title.split(/\s+vs\.?\s+|\s+v\s+|\s+@\s+/i);
+  if (vsParts.length === 2) {
+    const home = vsParts[0].trim();
+    const away = vsParts[1].split(/\s+[\u2014\u2013-]\s+/)[0].trim();
+    return home && away ? { home, away } : null;
+  }
+  const atParts = title.split(/\s+at\s+/i);
+  if (atParts.length !== 2) return null;
+  const left = atParts[0].trim();
+  const right = atParts[1].split(/\s+[\u2014\u2013-]\s+/)[0].trim();
+  if (!left || !right) return null;
+  if (!teamLogoUrl(left) && !teamLogoUrl(right)) {
+    const league = typeof pickLeague === "function" ? pickLeague(pick) : null;
+    const sportLabels = [league?.label, league?.cls, pick.sportType, ...(pick.categories || [])]
+      .filter(Boolean)
+      .map((value) => String(value).toLowerCase());
+    if (sportLabels.some((label) => NON_TEAM_AT_SPORTS.has(label))) return null;
+    if (NON_TEAM_AT_SIDE_RE.test(left) || NON_TEAM_AT_SIDE_RE.test(right)) return null;
+  }
+  return { home: left, away: right };
 }
 
 function renderTimedEvents(events, startAt, renderEvent, emptyMessage) {

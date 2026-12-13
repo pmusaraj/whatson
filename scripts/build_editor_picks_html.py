@@ -61,16 +61,30 @@ def pick_league(pick):
 
 
 def display_title(pick):
+    labels = []
+    if pick.get("competition"):
+        labels.append(pick["competition"])
     league = pick_league(pick)
-    if not league:
-        return pick["title"]
-    import re
-    label = re.escape(league[0])
-    title = re.sub(r"^(?:uefa\s+)?" + label + r"\s*[:\u2014\u2013-]\s*", "", pick["title"], flags=re.I)
-    if title and title != pick["title"]:
-        return title
-    stripped = re.sub(r"\s*(?:\u2014|\u2013|-)\s*(?:uefa\s+)?" + label + r"$|\s*\((?:uefa\s+)?" + label + r"\)$", "", pick["title"], flags=re.I)
-    return stripped or pick["title"]
+    if league and league[0] not in labels:
+        labels.append(league[0])
+    title = pick["title"]
+    for name in labels:
+        label = re.escape(name)
+        stripped = re.sub(
+            r"^(?:uefa\s+)?" + label + r"(?:\s+(?:football|basketball|hockey|baseball|soccer))?\s*[:\u2014\u2013-]\s*",
+            "",
+            title,
+            flags=re.I,
+        )
+        stripped = re.sub(
+            r"\s*(?:\u2014|\u2013|-)\s*(?:uefa\s+)?" + label + r"$|\s*\((?:uefa\s+)?" + label + r"\)$",
+            "",
+            stripped,
+            flags=re.I,
+        )
+        if stripped and stripped != title:
+            return stripped
+    return title
 
 
 CREST_COLORS = ["#126e5a", "#1d4fa3", "#a32323", "#8a4b00", "#4a2d8a", "#0e6e8c", "#7a3b00"]
@@ -129,14 +143,67 @@ def crest(name):
     return f'<span class="editor-pick-crest">{escape(initials)}{img}</span>'
 
 
+NON_TEAM_AT_SPORTS = {
+    "golf",
+    "tennis",
+    "cycling",
+    "boxing",
+    "mma",
+    "combat sports",
+    "motorsport",
+    "motorsports",
+    "formula 1",
+    "f1",
+    "motogp",
+    "ufc",
+    "athletics",
+    "swimming",
+    "skiing",
+    "surfing",
+    "sailing",
+    "triathlon",
+    "wrestling",
+    "badminton",
+    "squash",
+    "poker",
+}
+NON_TEAM_AT_SIDE_RE = re.compile(
+    r"\b(?:fight night|grand prix|championship|invitational|open|tour|stage|preliminary|main card|arena|stadium|garden|home)\b",
+    re.I,
+)
+
+
 def split_teams(pick):
-    import re
-    parts = re.split(r"\s+vs\.?\s+|\s+v\s+", display_title(pick), flags=re.I)
-    if len(parts) != 2:
+    title = display_title(pick)
+    vs_parts = re.split(r"\s+vs\.?\s+|\s+v\s+|\s+@\s+", title, flags=re.I)
+    if len(vs_parts) == 2:
+        home = vs_parts[0].strip()
+        away = re.split(r"\s+[\u2014\u2013-]\s+", vs_parts[1].strip())[0].strip()
+        return (home, away) if home and away else None
+    at_parts = re.split(r"\s+at\s+", title, flags=re.I)
+    if len(at_parts) != 2:
         return None
-    home = parts[0].strip()
-    away = re.split(r"\s+[\u2014\u2013-]\s+", parts[1].strip())[0].strip()
-    return (home, away) if home and away else None
+    left = at_parts[0].strip()
+    right = re.split(r"\s+[\u2014\u2013-]\s+", at_parts[1].strip())[0].strip()
+    if not left or not right:
+        return None
+    if not team_logo(left) and not team_logo(right):
+        league = pick_league(pick)
+        sport_labels = [
+            str(value).lower()
+            for value in (
+                league[0] if league else None,
+                league[1] if league else None,
+                pick.get("sportType"),
+                *(pick.get("categories") or []),
+            )
+            if value
+        ]
+        if any(label in NON_TEAM_AT_SPORTS for label in sport_labels):
+            return None
+        if NON_TEAM_AT_SIDE_RE.search(left) or NON_TEAM_AT_SIDE_RE.search(right):
+            return None
+    return (left, right)
 
 
 def day_label(start, now):
