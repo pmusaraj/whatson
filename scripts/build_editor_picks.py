@@ -15,9 +15,21 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 try:
-    from build_web_data import SOCCER_SCHEDULE_PATH, enrich_program_with_soccer_schedule, is_excluded_pick_sport, load_soccer_schedule
+    from build_web_data import (
+        SOCCER_SCHEDULE_PATH,
+        _WOMENS_CHAMPIONS_LEAGUE_RE,
+        enrich_program_with_soccer_schedule,
+        is_excluded_pick_sport,
+        load_soccer_schedule,
+    )
 except ModuleNotFoundError:
-    from scripts.build_web_data import SOCCER_SCHEDULE_PATH, enrich_program_with_soccer_schedule, is_excluded_pick_sport, load_soccer_schedule
+    from scripts.build_web_data import (
+        SOCCER_SCHEDULE_PATH,
+        _WOMENS_CHAMPIONS_LEAGUE_RE,
+        enrich_program_with_soccer_schedule,
+        is_excluded_pick_sport,
+        load_soccer_schedule,
+    )
 
 ROOT = Path(__file__).resolve().parents[1]
 WEB_DATA_DIR = ROOT / "web" / "data"
@@ -65,6 +77,7 @@ SPORT_CATEGORIES = {
     "tennis", "golf", "rugby", "cricket", "cycling", "boxing", "mma", "motorsport", "motorsports",
     "darts", "snooker", "handball", "winter sports", "horse racing", "watersports",
 }
+UEFA_WOMENS_CHAMPIONS_LEAGUE_PREFIX_RE = re.compile(r"^UEFA\s+Women['’]?s\s+Champions\s+League\s*:\s*", re.I)
 UEFA_CHAMPIONS_LEAGUE_PREFIX_RE = re.compile(r"^UEFA\s+Champions\s+League\s*:\s*", re.I)
 NON_FOOTBALL_SPORT_CATEGORIES = {
     "cricket", "rugby", "tennis", "golf", "cycling", "boxing", "mma", "hockey", "ice hockey",
@@ -74,9 +87,11 @@ NON_FOOTBALL_SPORT_CATEGORIES = {
 
 
 def clean_event_title(title):
-    """Strip a leading 'UEFA Champions League:' prefix from an event title."""
+    """Strip a leading 'UEFA Champions League:' or 'UEFA Women's Champions League:' prefix from an event title."""
     cleaned = str(title or "").strip()
-    trimmed = UEFA_CHAMPIONS_LEAGUE_PREFIX_RE.sub("", cleaned).strip()
+    trimmed = UEFA_WOMENS_CHAMPIONS_LEAGUE_PREFIX_RE.sub("", cleaned).strip()
+    if trimmed == cleaned:
+        trimmed = UEFA_CHAMPIONS_LEAGUE_PREFIX_RE.sub("", cleaned).strip()
     return trimmed or cleaned
 
 
@@ -86,17 +101,32 @@ def _apply_clean_event_title(pick, group_candidates=()):
     if not isinstance(title, str):
         return pick
     cleaned_title = clean_event_title(title)
-    if cleaned_title == title:
-        return pick
-    pick["title"] = cleaned_title
-    if not pick.get("competition"):
-        group_competition = next((c.get("competition") for c in group_candidates if c.get("competition")), None)
-        sport_type = str(pick.get("sportType") or "").strip().lower()
-        categories = {str(value).strip().lower() for value in pick.get("categories") or []}
-        if group_competition:
-            pick["competition"] = group_competition
-        elif (not sport_type or sport_type in {"football", "soccer", "sports"}) and not (categories & NON_FOOTBALL_SPORT_CATEGORIES):
-            pick["competition"] = "Champions League"
+    was_womens_prefix = bool(UEFA_WOMENS_CHAMPIONS_LEAGUE_PREFIX_RE.match(title.strip()))
+    sport_type = str(pick.get("sportType") or "").strip().lower()
+    categories = {str(value).strip().lower() for value in pick.get("categories") or []}
+    football_compatible = (not sport_type or sport_type in {"football", "soccer", "sports"}) and not (
+        categories & NON_FOOTBALL_SPORT_CATEGORIES
+    )
+    womens_signal_text = " ".join(
+        [title, str(pick.get("subtitle") or ""), *(str(value) for value in pick.get("categories") or [])]
+    )
+    candidate_womens = any(c.get("competition") == "Women's Champions League" for c in group_candidates)
+    has_womens_ucl = football_compatible and (
+        was_womens_prefix or candidate_womens or bool(_WOMENS_CHAMPIONS_LEAGUE_RE.search(womens_signal_text))
+    )
+
+    if cleaned_title != title:
+        pick["title"] = cleaned_title
+        if has_womens_ucl and pick.get("competition") in (None, "", "Champions League", "Women's Champions League"):
+            pick["competition"] = "Women's Champions League"
+        elif not pick.get("competition"):
+            group_competition = next((c.get("competition") for c in group_candidates if c.get("competition")), None)
+            if group_competition:
+                pick["competition"] = group_competition
+            elif football_compatible:
+                pick["competition"] = "Champions League"
+    elif has_womens_ucl and pick.get("competition") in (None, "", "Champions League"):
+        pick["competition"] = "Women's Champions League"
     return pick
 
 
@@ -680,7 +710,14 @@ def expand_with_opencode_go(picks, api_key, data_dir=WEB_DATA_DIR, now=None, ope
             raise ValueError("Expansion reused broadcasts across selected events")
         used_ids.update(ids)
         # Preserve editorial ranking and seed metadata, not the broad pool's inferred type.
-        expanded.append({**pick, "channels": result["channels"]})
+        merged_pick = {**pick, "channels": result["channels"]}
+        if result.get("competition") == "Women's Champions League" and merged_pick.get("competition") in (
+            None,
+            "",
+            "Champions League",
+        ):
+            merged_pick["competition"] = "Women's Champions League"
+        expanded.append(merged_pick)
         print(f"Expanded {pick['title']}: {len(group['pick_ids'])} -> {len(result['channels'])} broadcasts from {len(eligible)} candidates", flush=True)
     return expanded
 

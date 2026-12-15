@@ -79,13 +79,16 @@ WRAPPER_STRIP_RE = re.compile(
     r"^(?:live|en direct|en directo|en vivo|ao vivo|em direto|directo|direto|diretta|canl[ıi])\s*[:\-–—|]+\s*",
     re.I,
 )
+UEFA_WOMENS_CHAMPIONS_LEAGUE_PREFIX_RE = re.compile(r"^UEFA\s+Women['’]?s\s+Champions\s+League\s*:\s*", re.I)
 UEFA_CHAMPIONS_LEAGUE_PREFIX_RE = re.compile(r"^UEFA\s+Champions\s+League\s*:\s*", re.I)
 
 
 def clean_event_title(title: str) -> str:
-    """Strip a leading 'UEFA Champions League:' prefix from an event title."""
+    """Strip a leading 'UEFA Champions League:' or 'UEFA Women's Champions League:' prefix from an event title."""
     cleaned = title.strip()
-    trimmed = UEFA_CHAMPIONS_LEAGUE_PREFIX_RE.sub("", cleaned).strip()
+    trimmed = UEFA_WOMENS_CHAMPIONS_LEAGUE_PREFIX_RE.sub("", cleaned).strip()
+    if trimmed == cleaned:
+        trimmed = UEFA_CHAMPIONS_LEAGUE_PREFIX_RE.sub("", cleaned).strip()
     return trimmed or cleaned
 
 
@@ -408,13 +411,18 @@ def group_live_sports(airings: list[dict]) -> list[dict]:
 
         start_at = min(members, key=lambda item: parse_time(item["startAt"]))["startAt"]
         end_at = max(members, key=lambda item: parse_time(item["endAt"]))["endAt"]
+        competition = (
+            "Women's Champions League"
+            if any(m.get("competition") == "Women's Champions League" for m in members)
+            else next((m["competition"] for m in members if m.get("competition")), best_meta.get("competition"))
+        )
         event = {
             "id": "",
             "title": _pick_representative_title(members),
             "subtitle": next((m["subtitle"] for m in members if m.get("subtitle")), None),
             "description": next((m["description"] for m in members if m.get("description")), None),
             "sportType": next((m["sportType"] for m in members if m.get("sportType")), best_meta.get("sportType")),
-            "competition": next((m["competition"] for m in members if m.get("competition")), best_meta.get("competition")),
+            "competition": competition,
             "highlightType": "liveSport",
             "isLive": True,
             "isPPV": any(item.get("isPPV") for item in members),

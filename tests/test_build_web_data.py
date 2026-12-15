@@ -702,6 +702,139 @@ class BuildWebDataTest(unittest.TestCase):
         self.assertFalse(nhl["isReplay"])
         self.assertIsNone(nhl["sportType"])
 
+    def test_distinguishes_womens_champions_league_in_inference_and_espn_schedule(self):
+        self.assertEqual(
+            build_web_data.infer_competition(
+                "UEFA Women's Champions League Soccer",
+                "Barcelona at Bayern Munich from Allianz Arena",
+                [],
+            ),
+            "Women's Champions League",
+        )
+        self.assertEqual(
+            build_web_data.infer_competition(
+                "Bayern de Munique x Barcelona",
+                "Acompanhe as partidas da principal competição de futebol para equipes femininas da Europa.",
+                ["Liga dos Campeões de Futebol Feminino"],
+            ),
+            "Women's Champions League",
+        )
+        self.assertEqual(
+            build_web_data.infer_sport_type(
+                "Bayern de Munique x Barcelona",
+                "Acompanhe as partidas da principal competição de futebol para equipes femininas da Europa.",
+                ["Liga dos Campeões de Futebol Feminino"],
+            ),
+            "Football",
+        )
+        self.assertEqual(
+            build_web_data.infer_competition("UEFA Champions League: Arsenal vs Bayern", None, ["Football"]),
+            "Champions League",
+        )
+        self.assertIsNone(
+            build_web_data.infer_competition("EHF Women's Champions League: Győr vs Metz", None, ["Handball"])
+        )
+
+        with tempfile.TemporaryDirectory() as tmp:
+            schedule_path = Path(tmp) / "soccer-schedule.json"
+            schedule_path.write_text(
+                json.dumps(
+                    {
+                        "generatedAt": "2026-12-15T12:00:00Z",
+                        "source": "espn-soccer-all-scoreboard",
+                        "window": {"startDate": "2026-12-15", "endDate": "2026-12-18"},
+                        "fixtures": [
+                            {
+                                "id": "401916972",
+                                "kickoffAt": "2026-12-16T20:00:00Z",
+                                "leagueId": "19483",
+                                "seasonSlug": "league-phase",
+                                "home": "Bayern Munich",
+                                "away": "Barcelona",
+                            }
+                        ],
+                    }
+                ),
+                encoding="utf-8",
+            )
+            schedule = build_web_data.load_soccer_schedule(schedule_path)
+            assert schedule is not None
+
+            br_live = build_web_data.enrich_program_with_soccer_schedule(
+                {
+                    "title": "Bayern de Munique x Barcelona",
+                    "description": "Acompanhe as partidas da principal competição de futebol para equipes femininas da Europa.",
+                    "categories": ["Liga dos Campeões de Futebol Feminino"],
+                    "sportType": "Football",
+                    "competition": None,
+                    "isLive": True,
+                    "isReplay": False,
+                    "startAt": "2026-12-16T19:45:00Z",
+                    "endAt": "2026-12-16T22:00:00Z",
+                    "matchupKey": "barcelona|bayern de munique",
+                },
+                schedule,
+                channel_id="ESPN.us",
+                channel_name="ESPN",
+            )
+            self.assertTrue(br_live["isLive"])
+            self.assertFalse(br_live["isReplay"])
+            self.assertEqual(br_live["competition"], "Women's Champions League")
+
+            br_replay = build_web_data.enrich_program_with_soccer_schedule(
+                {
+                    "title": "Bayern de Munique x Barcelona",
+                    "description": "Acompanhe as partidas da principal competição de futebol para equipes femininas da Europa.",
+                    "categories": ["Liga dos Campeões de Futebol Feminino"],
+                    "sportType": "Football",
+                    "competition": None,
+                    "isLive": False,
+                    "isReplay": False,
+                    "startAt": "2026-12-17T03:30:00Z",
+                    "endAt": "2026-12-17T05:30:00Z",
+                    "matchupKey": "barcelona|bayern de munique",
+                },
+                schedule,
+                channel_id="ESPN.br",
+                channel_name="ESPN Brasil",
+            )
+            self.assertFalse(br_replay["isLive"])
+            self.assertTrue(br_replay["isReplay"])
+
+            us_cbs_stale = build_web_data.enrich_program_with_soccer_schedule(
+                {
+                    "title": "UEFA Women's Champions League Soccer",
+                    "description": "Barcelona at Bayern Munich from Allianz Arena",
+                    "categories": [],
+                    "sportType": "Football",
+                    "competition": "Champions League",
+                    "isLive": False,
+                    "isReplay": False,
+                    "startAt": "2026-12-16T20:00:00Z",
+                    "endAt": "2026-12-16T22:00:00Z",
+                },
+                schedule,
+                channel_id="CBSSportsNetworkUSA.us",
+                channel_name="CBS Sports Network",
+            )
+            self.assertEqual(us_cbs_stale["competition"], "Women's Champions League")
+
+            bare_live = {
+                "title": "Bayern Munich vs Barcelona",
+                "categories": ["Football"],
+                "sportType": "Football",
+                "competition": "Champions League",
+                "isLive": False,
+                "isReplay": False,
+                "startAt": "2026-12-16T20:00:00Z",
+                "endAt": "2026-12-16T22:00:00Z",
+                "matchupKey": "barcelona|bayern munich",
+            }
+            build_web_data.apply_soccer_schedule_filter(bare_live, schedule)
+            self.assertTrue(bare_live["isLive"])
+            self.assertFalse(bare_live["isReplay"])
+            self.assertEqual(bare_live["competition"], "Women's Champions League")
+
 
 if __name__ == "__main__":
     unittest.main()

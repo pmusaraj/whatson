@@ -606,6 +606,76 @@ class BuildLiveSportsTest(unittest.TestCase):
             {"Liverpool vs Chelsea", "Lakers vs Celtics", "Oilers vs Senators", "Cardiff vs Bath"},
         )
 
+    def test_womens_champions_league_uses_distinct_competition_and_filters_replay(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            schedule_path = root / "soccer-schedule.json"
+            schedule_path.write_text(
+                json.dumps(
+                    {
+                        "generatedAt": "2026-09-18T12:00:00Z",
+                        "source": "espn-soccer-all-scoreboard",
+                        "window": {"startDate": "2026-09-18", "endDate": "2026-09-19"},
+                        "fixtures": [
+                            {
+                                "id": "401916972",
+                                "kickoffAt": "2026-09-18T20:00:00Z",
+                                "leagueId": "19483",
+                                "seasonSlug": "league-phase",
+                                "home": "Bayern Munich",
+                                "away": "Barcelona",
+                            }
+                        ],
+                    }
+                ),
+                encoding="utf-8",
+            )
+            schedule = build_live_sports.load_soccer_schedule(schedule_path)
+            self._write_payload(
+                root,
+                "premium-BR.json",
+                "BR",
+                [
+                    {
+                        "id": "ESPN.us",
+                        "name": "ESPN",
+                        "programs": [
+                            {
+                                "title": "UEFA Women's Champions League: Bayern Munich vs Barcelona",
+                                "description": "Live UWCL matchday 6.",
+                                "categories": ["Liga dos Campeões de Futebol Feminino"],
+                                "sportType": "Football",
+                                "competition": None,
+                                "isLive": True,
+                                "isReplay": False,
+                                "startAt": "2026-09-18T19:45:00Z",
+                                "endAt": "2026-09-18T22:00:00Z",
+                                "matchupKey": "barcelona|bayern de munique",
+                            },
+                            {
+                                "title": "Bayern Munich vs Barcelona",
+                                "description": "Replay coverage.",
+                                "categories": ["Liga dos Campeões de Futebol Feminino"],
+                                "sportType": "Football",
+                                "competition": None,
+                                "isLive": False,
+                                "isReplay": False,
+                                "startAt": "2026-09-19T03:30:00Z",
+                                "endAt": "2026-09-19T05:30:00Z",
+                                "matchupKey": "barcelona|bayern de munique",
+                            },
+                        ],
+                    }
+                ],
+            )
+            payload = build_live_sports.build_live_sports_payload(root, now=self.now, soccer_schedule=schedule)
+
+        self.assertEqual(len(payload["picks"]), 1)
+        event = payload["picks"][0]
+        self.assertEqual(event["title"], "Bayern Munich vs Barcelona")
+        self.assertEqual(event["competition"], "Women's Champions League")
+        self.assertEqual(event["startAt"], "2026-09-18T19:45:00Z")
+
 
 if __name__ == "__main__":
     unittest.main()

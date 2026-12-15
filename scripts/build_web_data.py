@@ -259,6 +259,8 @@ _TEAM_ALIASES = {
     "estugarda": "stuttgart",
     "b munique": "bayern munich",
     "bayern munique": "bayern munich",
+    "bayern de munique": "bayern munich",
+    "bayern de munich": "bayern munich",
     "napoles": "napoli",
     "at madrid": "atletico madrid",
     "b dortmund": "borussia dortmund",
@@ -696,7 +698,7 @@ def infer_sport_type(
         ("Formula 1", r"formule 1|formula 1|\bf1\b|auto racing|automobilisme"),
         ("American Football", r"football am[eé]ricain|\bnfl\b|super bowl|ncaa.*football|\bredzone\b"),
         ("Hockey", r"hockey|h[oó]quei|\bnhl\b|wse champions league"),
-        ("Football", r"\bfootball\b|f[uú]tbol|\bsoccer\b|\bmls\b|premier league|\blive\s+pl\b|^pl\s*:|super sunday|\bsnf\b|\bmnf\b|\bfnf\b|la\s*liga|spanish\s+primera\s+divisi[oó]n|liga de campeones|champions league|europa league|conference league|ligue 1|ligue 2|bundesliga|serie a|\befl\b|\bspfl\b|scottish premiership|arkema premi[eè]re ligue|s[uü]per lig|eredivisie|fa cup|carabao cup|coupe de france|\bchampionship\s*-\s*\d+e\s*journ[eé]e"),
+        ("Football", r"\bfootball\b|f[uú]tbol|\bsoccer\b|\bmls\b|premier league|\blive\s+pl\b|^pl\s*:|super sunday|\bsnf\b|\bmnf\b|\bfnf\b|la\s*liga|spanish\s+primera\s+divisi[oó]n|liga de campeones|liga dos campe[oõ]es|ligue des champions|champions league|europa league|conference league|ligue 1|ligue 2|bundesliga|serie a|\befl\b|\bspfl\b|scottish premiership|arkema premi[eè]re ligue|s[uü]per lig|eredivisie|fa cup|carabao cup|coupe de france|\bchampionship\s*-\s*\d+e\s*journ[eé]e"),
         ("Tennis", r"tennis|open de madrid|madrid open|roland[- ]garros|wimbledon|coupe davis|davis cup|\batp\b|\bwta\b"),
         ("Baseball", r"baseball|\bmlb\b"),
         ("Basketball", r"basket-?ball|\bnba\b|betclic [eé]lite|euroleague"),
@@ -740,6 +742,24 @@ _NON_SOCCER_CHAMPIONS_LEAGUE_RE = re.compile(
     re.I,
 )
 
+_WOMENS_CHAMPIONS_LEAGUE_RE = re.compile(
+    r"\b(?:"
+    r"women['’]?s\s+(?:uefa\s+)?champions\s+league|"
+    r"uefa\s+women['’]?s\s+champions\s+league|"
+    r"uwcl|"
+    r"champions\s+league\s+(?:women|f[eé]minin[ae]?|femenin[ao]|frauen|der\s+frauen)|"
+    r"frauen[- ]champions\s+league|"
+    r"(?:liga\s+(?:dos\s+campe[oõ]es|de\s+campeones)|ligue\s+des\s+champions)[^.\n]{0,40}(?:f[eé]minin[aeo]?s?|femenin[ao]s?|femminil[ei])|"
+    r"kad[ıi]nlar\s+[sş]ampiyonlar\s+ligi"
+    r")\b",
+    re.I,
+)
+
+_WOMENS_SOCCER_CONTEXT_RE = re.compile(
+    r"\b(?:women['’]?s?|uwcl|fem(?:inin[aeo]s?)?|femenin[ao]s?|f[eé]minin[ae]?s?|femminil[ei]|frauen|liga\s*f)\b",
+    re.I,
+)
+
 
 def infer_competition(
     title: str,
@@ -751,7 +771,8 @@ def infer_competition(
     haystack = " ".join([title, description or "", *categories]).lower()
     competition_terms = [
         ("WSE Champions League", r"\bwse\s+champ(?:ions|\.)\s*league\b"),
-        ("Champions League", r"champions league|liga de campeones"),
+        ("Women's Champions League", _WOMENS_CHAMPIONS_LEAGUE_RE.pattern),
+        ("Champions League", r"champions league|liga de campeones|liga dos campe[oõ]es|ligue des champions"),
         ("LaLiga Hypermotion", r"la\s*liga\s*(?:hypermotion|2)\b"),
         ("LaLiga", r"la\s*liga\s+ea\s+sports|\bla\s*liga\b|spanish\s+primera\s+divisi[oó]n"),
         ("Premier League", r"(?<!caribbean )premier league|\blive\s+pl\b|^pl\s*:|\bsnf\b|\bmnf\b|\bfnf\b|super sunday"),
@@ -795,8 +816,12 @@ def infer_competition(
     for scope in (primary, haystack):
         for label, pattern in competition_terms:
             if re.search(pattern, scope, re.I):
-                if label == "Champions League" and _NON_SOCCER_CHAMPIONS_LEAGUE_RE.search(haystack):
+                if label in ("Champions League", "Women's Champions League") and _NON_SOCCER_CHAMPIONS_LEAGUE_RE.search(haystack):
                     continue
+                if label == "Champions League" and (
+                    _WOMENS_CHAMPIONS_LEAGUE_RE.search(haystack) or _WOMENS_SOCCER_CONTEXT_RE.search(haystack)
+                ):
+                    return "Women's Champions League"
                 return label
 
     channel_ctx = f"{channel_id} {channel_name}"
@@ -1508,6 +1533,7 @@ def load_soccer_schedule(path: Path = SOCCER_SCHEDULE_PATH) -> dict | None:
                 "kickoff": parse_iso_time(fixture["kickoffAt"]),
                 "homeVariants": home_variants,
                 "awayVariants": away_variants,
+                "leagueId": str(fixture.get("leagueId") or "").strip(),
                 "seasonSlug": str(fixture.get("seasonSlug") or "").strip(),
             }
         )
@@ -1516,7 +1542,22 @@ def load_soccer_schedule(path: Path = SOCCER_SCHEDULE_PATH) -> dict | None:
     return {"startDate": start_date, "endDate": end_date, "fixtures": parsed_fixtures}
 
 
-def _competition_from_espn_season_slug(slug: str) -> str | None:
+_ESPN_LEAGUE_ID_COMPETITIONS = {
+    "775": "Champions League",
+    "776": "Europa League",
+    "20296": "Conference League",
+    "19483": "Women's Champions League",
+    "8097": "FA Women's Super League",
+    "20956": "Liga F",
+    "20955": "Première Ligue",
+}
+_ESPN_WOMENS_LEAGUE_IDS = frozenset({"19483", "8097", "20956", "20955"})
+
+
+def _competition_from_espn_season_slug(slug: str, league_id: str = "") -> str | None:
+    resolved_league_id = str(league_id or "").strip()
+    if resolved_league_id in _ESPN_LEAGUE_ID_COMPETITIONS:
+        return _ESPN_LEAGUE_ID_COMPETITIONS[resolved_league_id]
     lowered = slug.strip().lower()
     if not lowered:
         return None
@@ -1540,6 +1581,8 @@ def _competition_from_espn_season_slug(slug: str) -> str | None:
         return "2. Bundesliga"
     if "german-bundesliga" in lowered:
         return "Bundesliga"
+    if "womens-champions-league" in lowered or "women-s-champions-league" in lowered or "wchampions" in lowered:
+        return "Women's Champions League"
     if "uefa-champions-league" in lowered:
         return "Champions League"
     if "uefa-europa-league" in lowered:
@@ -1594,6 +1637,12 @@ def _is_womens_slug(slug: str) -> bool:
     return "women" in lowered or "liga-f" in lowered
 
 
+def _is_womens_fixture(fixture: dict) -> bool:
+    return str(fixture.get("leagueId") or "").strip() in _ESPN_WOMENS_LEAGUE_IDS or _is_womens_slug(
+        str(fixture.get("seasonSlug") or "")
+    )
+
+
 def _match_soccer_schedule_fixture(program: dict, soccer_schedule: dict) -> tuple[bool | None, dict | None]:
     """Return (True, fixture) for a live kickoff match, (False, fixture|None) for non-live soccer, or (None, None) if out of scope."""
     if program.get("sportType") not in ("Football", None, "Sports"):
@@ -1623,7 +1672,9 @@ def _match_soccer_schedule_fixture(program: dict, soccer_schedule: dict) -> tupl
     if start_dt.date() < start_date or start_dt.date() > end_date:
         return None, None
 
-    program_is_womens = bool(re.search(r"\b(?:women'?s?|fem(?:inin[ae]?)?|femenino|liga\s*f)\b", f"{title} {subtitle or ''} {description or ''}", re.I))
+    program_is_womens = bool(
+        _WOMENS_SOCCER_CONTEXT_RE.search(" ".join([title, subtitle or "", description or "", *(str(c) for c in categories)]))
+    )
     left, right = parts[0], parts[1]
     live_matches: list[dict] = []
     any_time_matches: list[dict] = []
@@ -1646,10 +1697,10 @@ def _match_soccer_schedule_fixture(program: dict, soccer_schedule: dict) -> tupl
         live_matches.append(fixture)
 
     if live_matches:
-        preferred = next((f for f in live_matches if _is_womens_slug(f["seasonSlug"]) == program_is_womens), live_matches[0])
+        preferred = next((f for f in live_matches if _is_womens_fixture(f) == program_is_womens), live_matches[0])
         return True, preferred
     if any_time_matches:
-        preferred = next((f for f in any_time_matches if _is_womens_slug(f["seasonSlug"]) == program_is_womens), any_time_matches[0])
+        preferred = next((f for f in any_time_matches if _is_womens_fixture(f) == program_is_womens), any_time_matches[0])
         return False, preferred
     if program.get("sportType") == "Football":
         return False, None
@@ -1672,9 +1723,12 @@ def apply_soccer_schedule_filter(program: dict, soccer_schedule: dict | None) ->
         program.pop("previouslyShown", None)
         if program.get("sportType") in (None, "Sports"):
             program["sportType"] = "Football"
-        if not program.get("competition") and fixture:
-            comp = _competition_from_espn_season_slug(fixture["seasonSlug"])
-            if comp:
+        if fixture:
+            comp = _competition_from_espn_season_slug(fixture["seasonSlug"], fixture.get("leagueId", ""))
+            if comp and (
+                not program.get("competition")
+                or (comp == "Women's Champions League" and program.get("competition") == "Champions League")
+            ):
                 program["competition"] = comp
     elif verdict is False:
         program["isReplay"] = True
@@ -1698,8 +1752,12 @@ def enrich_program_with_soccer_schedule(
     sport_context = " ".join(part for part in (subtitle, description) if part) or None
     if not updated.get("sportType"):
         updated["sportType"] = infer_sport_type(title, sport_context, categories, channel_id, channel_name)
-    if not updated.get("competition"):
-        updated["competition"] = infer_competition(title, sport_context, categories, channel_id, channel_name)
+    if not updated.get("competition") or updated.get("competition") == "Champions League":
+        inferred_comp = infer_competition(title, sport_context, categories, channel_id, channel_name)
+        if not updated.get("competition"):
+            updated["competition"] = inferred_comp
+        elif inferred_comp == "Women's Champions League":
+            updated["competition"] = "Women's Champions League"
     if not updated.get("matchupKey"):
         updated["matchupKey"] = extract_matchup_key(
             title,

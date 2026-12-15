@@ -1178,6 +1178,75 @@ class BuildEditorPicksTest(unittest.TestCase):
         prompt_text = json.loads(opener.call_args.args[0].data)["messages"][1]["content"]
         self.assertIn("Exclude darts, snooker, NCAA/college sports, and water sports.", prompt_text)
 
+    def test_preserves_and_labels_womens_champions_league_picks(self):
+        candidates = [
+            {
+                **self.program("UEFA Women's Champions League: Bayern Munich vs Barcelona", "2026-12-16T19:45:00Z", end="2026-12-16T22:00:00Z"),
+                "id": "event-1",
+                "channelId": "CBSSportsNetworkUSA.us",
+                "channelName": "CBS Sports Network",
+                "competition": None,
+                "highlightType": "liveSport",
+            },
+            {
+                **self.program("Bayern de Munique x Barcelona", "2026-12-16T19:45:00Z", end="2026-12-16T22:00:00Z"),
+                "id": "event-2",
+                "country": "BR",
+                "channelId": "ESPN.us",
+                "channelName": "ESPN",
+                "categories": ["Liga dos Campeões de Futebol Feminino"],
+                "competition": None,
+                "highlightType": "liveSport",
+            },
+            {
+                **self.program("UEFA Women's Champions League: Győr vs Metz", "2026-12-16T18:00:00Z", end="2026-12-16T19:30:00Z"),
+                "id": "event-3",
+                "channelId": "beIN1",
+                "channelName": "beIN SPORTS 1",
+                "sportType": "Handball",
+                "categories": ["Handball"],
+                "competition": None,
+                "highlightType": "liveSport",
+            },
+        ]
+
+        selected = build_editor_picks.validate_selection(
+            json.dumps({
+                "picks": [
+                    {"title": "UEFA Women's Champions League: Bayern Munich vs Barcelona", "pick_ids": ["event-1"]},
+                    {"title": "Bayern Munich vs Barcelona — Women's Champions League", "pick_ids": ["event-2"]},
+                    {"title": "UEFA Women's Champions League: Győr vs Metz", "pick_ids": ["event-3"]},
+                ]
+            }),
+            candidates,
+        )
+
+        self.assertEqual(selected[0]["title"], "Bayern Munich vs Barcelona")
+        self.assertEqual(selected[0]["competition"], "Women's Champions League")
+
+        self.assertEqual(selected[1]["title"], "Bayern Munich vs Barcelona — Women's Champions League")
+        self.assertEqual(selected[1]["competition"], "Women's Champions League")
+
+        self.assertEqual(selected[2]["title"], "Győr vs Metz")
+        self.assertIsNone(selected[2]["competition"])
+
+        live_shaped_pick = {
+            **self.program("Bayern Munich vs Barcelona — Women's Champions League", "2026-12-16T19:45:00Z", end="2026-12-16T22:00:00Z"),
+            "categories": ["Liga dos Campeões de Futebol Feminino"],
+            "competition": None,
+            "highlightType": "liveSport",
+            "channels": [
+                {"country": "BR", "channelId": "ESPN.us", "channelName": "ESPN", "sourceTitle": "Bayern de Munique x Barcelona", "startAt": "2026-12-16T19:45:00Z", "endAt": "2026-12-16T22:00:00Z"}
+            ],
+        }
+        with tempfile.TemporaryDirectory() as tmp:
+            output = Path(tmp) / "editors-picks.json"
+            build_editor_picks.write_output([live_shaped_pick], datetime(2026, 12, 16, 10, 0, tzinfo=timezone.utc), output)
+            written = json.loads(output.read_text(encoding="utf-8"))["picks"]
+
+        self.assertEqual(written[0]["competition"], "Women's Champions League")
+        self.assertIsNone(live_shaped_pick["competition"])
+
     def program(self, title, start, end="2026-09-04T21:00:00Z"):
         return {
             "title": title,

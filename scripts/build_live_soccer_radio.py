@@ -71,6 +71,7 @@ SOCCER_COMPETITIONS = {
     "brasileirão",
     "copa do brasil",
     "copa libertadores",
+    "women's champions league",
     "champions league",
     "europa league",
     "conference league",
@@ -203,7 +204,10 @@ def load_fixtures_from_soccer_schedule(
         if end_dt <= now or start_dt < window_start or start_dt > window_end:
             continue
 
-        competition = _competition_from_espn_season_slug(str(raw.get("seasonSlug") or ""))
+        competition = _competition_from_espn_season_slug(
+            str(raw.get("seasonSlug") or ""),
+            str(raw.get("leagueId") or ""),
+        )
         if not competition:
             continue
 

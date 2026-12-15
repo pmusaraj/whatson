@@ -8,6 +8,7 @@ from concurrent.futures import ThreadPoolExecutor
 from datetime import date, datetime, timedelta, timezone
 import json
 from pathlib import Path
+import re
 import time
 from urllib.request import Request, urlopen
 
@@ -15,6 +16,12 @@ ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_OUTPUT = ROOT / "data" / "normalized" / "soccer-schedule.json"
 ENDPOINT = "https://site.api.espn.com/apis/site/v2/sports/soccer/all/scoreboard"
 USER_AGENT = "Mozilla/5.0"
+_ESPN_LEAGUE_UID_RE = re.compile(r"(?:^|~)l:(\d+)(?:~|$)")
+
+
+def _extract_espn_league_id(ev: dict) -> str:
+    match = _ESPN_LEAGUE_UID_RE.search(str(ev.get("uid") or ""))
+    return match.group(1) if match else ""
 
 
 def fetch_scoreboard(url: str) -> dict:
@@ -58,6 +65,7 @@ def parse_fixtures(pages: list[dict]) -> list[dict]:
             by_id[event_id] = {
                 "id": event_id,
                 "kickoffAt": _utc_iso(date_raw),
+                "leagueId": _extract_espn_league_id(ev),
                 "seasonSlug": str((ev.get("season") or {}).get("slug") or "").strip(),
                 "status": str(((ev.get("status") or {}).get("type") or {}).get("state") or "").strip().lower(),
                 "home": home_display,

@@ -26,6 +26,16 @@ LEAGUE_CHIPS = [
     ("Serie A", "seriea", r"\bserie a\b"),
     ("Ligue 1", "ligue1", r"\bligue 1\b"),
     ("Bundesliga", "buli", r"\bbundesliga\b"),
+    (
+        "Women's Champions League",
+        "ucl",
+        r"\bwomen['\u2019]?s\s+(?:uefa\s+)?champions league\b|\buwcl\b|"
+        r"\bchampions league\s+(?:women|f[eé]minin[ae]?|femenin[ao]|frauen|der\s+frauen)\b|"
+        r"\bfrauen[- ]champions league\b|"
+        r"\bliga (?:dos campe[oõ]es|de campeones)[^.\n]*f[eé]minin|"
+        r"\bliga (?:dos campe[oõ]es|de campeones)[^.\n]*femenin|"
+        r"\bligue des champions[^.\n]*f[eé]minin",
+    ),
     ("Champions League", "ucl", r"\bchampions league\b"),
     ("Europa League", "uel", r"\beuropa league\b"),
     ("Formula 1", "f1", r"\bformula 1\b|\bf1\b"),
@@ -40,7 +50,17 @@ LEAGUE_CHIPS = [
 
 def pick_league(pick):
     import re
-    text = " ".join(str(pick.get(key) or "") for key in ("title", "subtitle", "competition", "sportType"))
+    text = " ".join(
+        str(value)
+        for value in (
+            pick.get("title"),
+            pick.get("subtitle"),
+            pick.get("competition"),
+            pick.get("sportType"),
+            *(pick.get("categories") or []),
+        )
+        if value
+    )
     for label, cls, pattern in LEAGUE_CHIPS:
         if re.search(pattern, text, re.I):
             return label, cls
@@ -69,7 +89,7 @@ def display_title(pick):
         labels.append(league[0])
     title = pick["title"]
     for name in labels:
-        label = re.escape(name)
+        label = re.escape(name).replace("'", r"['\u2019]")
         stripped = re.sub(
             r"^(?:uefa\s+)?" + label + r"(?:\s+(?:football|basketball|hockey|baseball|soccer))?\s*[:\u2014\u2013-]\s*",
             "",

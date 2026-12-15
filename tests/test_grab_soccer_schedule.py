@@ -133,6 +133,61 @@ class GrabSoccerScheduleTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             parse_fixtures([{"events": []}, {}])
 
+    def test_extracts_espn_league_id_from_uid_with_empty_fallback(self):
+        pages = [
+            {
+                "events": [
+                    {
+                        "id": "401916972",
+                        "uid": "s:600~l:19483~e:401916972",
+                        "date": "2026-12-16T20:00Z",
+                        "season": {"slug": "league-phase"},
+                        "status": {"type": {"state": "pre"}},
+                        "competitions": [
+                            {
+                                "competitors": [
+                                    {"homeAway": "home", "team": {"displayName": "Bayern Munich"}},
+                                    {"homeAway": "away", "team": {"displayName": "Barcelona"}},
+                                ]
+                            }
+                        ],
+                    },
+                    {
+                        "id": "401915284",
+                        "uid": "s:600~l:775~e:401915284",
+                        "date": "2026-12-08T20:00Z",
+                        "season": {"slug": "league-phase"},
+                        "status": {"type": {"state": "post"}},
+                        "competitions": [
+                            {
+                                "competitors": [
+                                    {"homeAway": "home", "team": {"displayName": "Bayern Munich"}},
+                                    {"homeAway": "away", "team": {"displayName": "Slavia Prague"}},
+                                ]
+                            }
+                        ],
+                    },
+                    {
+                        "id": "no-uid",
+                        "date": "2026-12-16T18:00Z",
+                        "season": {"slug": "2026-27-laliga"},
+                        "competitions": [
+                            {
+                                "competitors": [
+                                    {"homeAway": "home", "team": {"displayName": "Sevilla"}},
+                                    {"homeAway": "away", "team": {"displayName": "Real Betis"}},
+                                ]
+                            }
+                        ],
+                    },
+                ]
+            }
+        ]
+        fixtures = {item["id"]: item for item in parse_fixtures(pages)}
+        self.assertEqual(fixtures["401916972"]["leagueId"], "19483")
+        self.assertEqual(fixtures["401915284"]["leagueId"], "775")
+        self.assertEqual(fixtures["no-uid"]["leagueId"], "")
+
 
 if __name__ == "__main__":
     unittest.main()

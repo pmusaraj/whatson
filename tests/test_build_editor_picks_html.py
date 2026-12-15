@@ -113,3 +113,45 @@ class EditorPicksHtmlTest(unittest.TestCase):
                 html = picks_html.render_picks([pick], now)
                 self.assertEqual(html.count('class="editor-pick-team"'), 1)
                 self.assertNotIn("editor-pick-crest-logo", html)
+
+    def test_renders_womens_champions_league_badge_and_strips_suffix_and_prefix(self):
+        now = datetime(2026, 12, 16, 12, tzinfo=timezone.utc)
+        cases = [
+            {
+                "title": "Bayern Munich vs Barcelona — Women's Champions League",
+                "competition": None,
+                "categories": ["Liga dos Campeões de Futebol Feminino"],
+            },
+            {
+                "title": "UEFA Women's Champions League: Bayern Munich vs Barcelona",
+                "competition": "Women's Champions League",
+                "categories": ["Football"],
+            },
+            {
+                "title": "Bayern Munich vs Barcelona — Women\u2019s Champions League",
+                "competition": "Women's Champions League",
+                "categories": [],
+            },
+            {
+                "title": "Bayern Munich vs Barcelona",
+                "competition": None,
+                "categories": ["Liga dos Campeões de Futebol Feminino"],
+            },
+        ]
+        for case in cases:
+            with self.subTest(title=case["title"]):
+                pick = {
+                    **case,
+                    "sportType": "Football",
+                    "highlightType": "liveSport",
+                    "startAt": "2026-12-16T19:45:00Z",
+                    "channels": [{"country": "BR", "channelName": "ESPN", "endAt": "2026-12-16T22:00:00Z"}],
+                }
+                self.assertEqual(picks_html.pick_league(pick), ("Women's Champions League", "ucl"))
+                self.assertEqual(picks_html.display_title(pick), "Bayern Munich vs Barcelona")
+                self.assertEqual(picks_html.split_teams(pick), ("Bayern Munich", "Barcelona"))
+                html = picks_html.render_picks([pick], now)
+                self.assertIn(">Women&#x27;s Champions League</span>", html)
+                self.assertNotIn(">Champions League</span>", html)
+                self.assertIn(">Bayern Munich</span>", html)
+                self.assertIn(">Barcelona</span>", html)

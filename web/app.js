@@ -1068,6 +1068,7 @@ const LEAGUE_CHIPS = [
   ["Serie A", "seriea", /\bserie a\b/i],
   ["Ligue 1", "ligue1", /\bligue 1\b/i],
   ["Bundesliga", "buli", /\bbundesliga\b/i],
+  ["Women's Champions League", "ucl", /\bwomen['\u2019]?s\s+(?:uefa\s+)?champions league\b|\buwcl\b|\bchampions league\s+(?:women|f[eé]minin[ae]?|femenin[ao]|frauen|der\s+frauen)\b|\bfrauen[- ]champions league\b|\bliga (?:dos campe[oõ]es|de campeones)[^.\n]*f[eé]minin|\bliga (?:dos campe[oõ]es|de campeones)[^.\n]*femenin|\bligue des champions[^.\n]*f[eé]minin/i],
   ["Champions League", "ucl", /\bchampions league\b/i],
   ["Europa League", "uel", /\beuropa league\b/i],
   ["Formula 1", "f1", /\bformula 1\b|\bf1\b/i],
@@ -1081,7 +1082,7 @@ const LEAGUE_CHIPS = [
 ];
 
 function pickLeague(pick) {
-  const text = [pick.title, pick.subtitle, pick.competition, pick.sportType].filter(Boolean).join(" ");
+  const text = [pick.title, pick.subtitle, pick.competition, pick.sportType, ...(pick.categories || [])].filter(Boolean).join(" ");
   for (const [label, cls, pattern] of LEAGUE_CHIPS) {
     if (pattern.test(text)) return { label, cls };
   }
@@ -1102,7 +1103,7 @@ function pickDisplayTitle(pick) {
   if (league && !labels.includes(league.label)) labels.push(league.label);
   let title = pick.title;
   for (const name of labels) {
-    const label = name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    const label = name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/'/g, "['\\u2019]");
     const stripped = title
       .replace(new RegExp(`^(?:uefa\\s+)?${label}(?:\\s+(?:football|basketball|hockey|baseball|soccer))?\\s*[:\\u2014\\u2013-]\\s*`, "i"), "")
       .replace(new RegExp(`\\s*(?:\u2014|\u2013|-)\\s*(?:uefa\\s+)?${label}$|\\s*\\((?:uefa\\s+)?${label}\\)$`, "i"), "");

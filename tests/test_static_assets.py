@@ -456,6 +456,80 @@ for (const nonMatchup of [
         )
         self.assertNotIn("for questions, issues, and requests.", html)
 
+    def test_editor_picks_render_womens_champions_league_badge_and_teams(self):
+        script = r"""
+process.env.TZ = 'UTC';
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const vm = require('node:vm');
+const app = fs.readFileSync('web/app.js', 'utf8');
+const startAt = '2026-12-16T19:45:00Z', endAt = '2026-12-16T22:00:00Z';
+const program = { title: 'Bayern de Munique x Barcelona', startAt, endAt };
+const channels = [{ id: 'ESPN.us', name: 'ESPN', programs: [program] }];
+const makePick = (overrides) => ({
+  highlightType: 'liveSport',
+  sportType: 'Football',
+  startAt,
+  endAt,
+  channels: [{ country: 'BR', channelId: 'ESPN.us', sourceTitle: program.title, startAt, endAt }],
+  ...overrides,
+});
+const context = {
+  state: {
+    now: new Date('2026-12-15T12:00:00Z'),
+    editorPicks: [],
+    countryDataByCode: new Map([['BR', { country: 'BR', channels, duplicateChannelAliases: {} }]]),
+  },
+  els: { editorPicks: {}, editorPicksList: {} },
+  normalizeSearchText: value => String(value || '').toLowerCase(),
+  channelKey: (country, id) => `${country}:${id}`,
+  isOverlappingDuplicate: () => false,
+  isPreviewTheme: () => false,
+  escapeHtml: value => String(value ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'),
+  formatTime: value => new Date(value).toISOString(),
+  formatGridTickTime: value => new Date(value).toISOString(),
+  flagEmoji: value => value,
+};
+vm.createContext(context);
+vm.runInContext(app.slice(app.indexOf('const SPORT_BUCKETS ='), app.indexOf('function isLiveSportsProgram(')), context);
+vm.runInContext(app.slice(app.indexOf('function resolvedEditorPicks()'), app.indexOf('function setLiveSportsOpen(')), context);
+
+const cases = [
+  makePick({ title: "Bayern Munich vs Barcelona — Women's Champions League", competition: null, categories: ['Liga dos Campeões de Futebol Feminino'] }),
+  makePick({ title: "UEFA Women's Champions League: Bayern Munich vs Barcelona", competition: "Women's Champions League", categories: ['Football'] }),
+  makePick({ title: "Bayern Munich vs Barcelona — Women\u2019s Champions League", competition: "Women's Champions League", categories: [] }),
+  makePick({ title: 'Bayern Munich vs Barcelona', competition: null, categories: ['Liga dos Campeões de Futebol Feminino'] }),
+];
+
+for (const pick of cases) {
+  assert.deepEqual(
+    JSON.parse(vm.runInContext(`JSON.stringify(pickLeague(${JSON.stringify(pick)}))`, context)),
+    { label: "Women's Champions League", cls: 'ucl' }
+  );
+  assert.equal(vm.runInContext(`pickDisplayTitle(${JSON.stringify(pick)})`, context), 'Bayern Munich vs Barcelona');
+  assert.deepEqual(
+    JSON.parse(vm.runInContext(`JSON.stringify(editorPickTeams(${JSON.stringify(pick)}))`, context)),
+    { home: 'Bayern Munich', away: 'Barcelona' }
+  );
+  context.state.editorPicks = [pick];
+  vm.runInContext('renderEditorPicks()', context);
+  const html = context.els.editorPicksList.innerHTML;
+  assert.ok(html.includes(">Women's Champions League</span>"), pick.title);
+  assert.ok(!html.includes('>Champions League</span>'), pick.title);
+  assert.ok(html.includes(">Women's Champions League</span>") || html.includes("Women's Champions League"), pick.title);
+  assert.ok(html.includes('league-ucl'), pick.title);
+}
+
+// Verify grid block header also shows Women's Champions League when pick falls inside the grid window.
+context.state.now = new Date('2026-12-16T18:00:00Z');
+context.state.editorPicks = [cases[0]];
+vm.runInContext('renderEditorPicks()', context);
+const gridHtml = context.els.editorPicksList.innerHTML;
+assert.ok(gridHtml.includes('<span class="editor-pick-grid-block-league">Women\'s Champions League</span>'));
+assert.ok(!gridHtml.includes('<span class="editor-pick-grid-block-league">Champions League</span>'));
+"""
+        subprocess.run(["node", "-e", script], cwd=Path(__file__).resolve().parents[1], check=True)
+
 
 if __name__ == "__main__":
     unittest.main()
