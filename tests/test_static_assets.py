@@ -530,6 +530,12 @@ assert.ok(!gridHtml.includes('<span class="editor-pick-grid-block-league">Champi
 """
         subprocess.run(["node", "-e", script], cwd=Path(__file__).resolve().parents[1], check=True)
 
+    def test_support_html_includes_test_public_feed_link(self):
+        html = (Path(__file__).resolve().parents[1] / "web" / "support" / "index.html").read_text(encoding="utf-8")
+        self.assertIn('href="https://raw.githubusercontent.com/pmusaraj/whatson/main/data/public-tv.m3u"', html)
+        self.assertIn('href="https://github.com/pmusaraj/whatson/blob/main/data/public-tv.m3u"', html)
+        self.assertIn("for testing purposes", html.lower())
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -117,6 +117,62 @@
       p + p, p + ol, p + ul { margin-top: 10px; }
       ul, ol { padding-left: 20px; }
       li + li { margin-top: 6px; }
+      .badge {
+        display: inline-block;
+        vertical-align: middle;
+        margin-left: 8px;
+        padding: 2px 8px;
+        font-size: 0.74rem;
+        font-weight: 600;
+        color: var(--accent);
+        background: rgba(96, 165, 250, 0.12);
+        border: 1px solid rgba(96, 165, 250, 0.28);
+        border-radius: 999px;
+      }
+      .feed-box {
+        margin-top: 12px;
+        padding: 12px 14px;
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        background: rgba(255, 255, 255, 0.03);
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+      }
+      .feed-url {
+        font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+        font-size: 0.86rem;
+        word-break: break-all;
+      }
+      .feed-actions {
+        display: flex;
+        gap: 8px;
+        flex-shrink: 0;
+      }
+      .feed-btn {
+        font: inherit;
+        font-size: 0.84rem;
+        font-weight: 500;
+        color: var(--text);
+        background: rgba(255, 255, 255, 0.06);
+        border: 1px solid var(--border);
+        border-radius: 7px;
+        padding: 5px 10px;
+        cursor: pointer;
+        text-decoration: none;
+        display: inline-flex;
+        align-items: center;
+      }
+      .feed-btn:hover {
+        background: rgba(255, 255, 255, 0.11);
+        text-decoration: none;
+      }
+      .feed-note {
+        margin-top: 10px;
+        font-size: 0.88rem;
+      }
       footer {
         margin-top: 40px;
         padding-top: 20px;
@@ -156,6 +212,19 @@
         </section>
 
         <section>
+          <h2>Test Public Feed <span class="badge">For testing purposes</span></h2>
+          <p>For testing purposes, you can load this public M3U playlist in <strong>Settings &rarr; Add Server or Playlist &rarr; M3U Playlist</strong> to try out Channels, Favorites, and playback:</p>
+          <div class="feed-box">
+            <a id="m3u-url" class="feed-url" href="https://raw.githubusercontent.com/pmusaraj/whatson/main/data/public-tv.m3u" target="_blank" rel="noreferrer">https://raw.githubusercontent.com/pmusaraj/whatson/main/data/public-tv.m3u</a>
+            <div class="feed-actions">
+              <button id="copy-m3u-btn" class="feed-btn" type="button">Copy URL</button>
+              <a class="feed-btn" href="https://github.com/pmusaraj/whatson/blob/main/data/public-tv.m3u" target="_blank" rel="noreferrer">View on GitHub &rarr;</a>
+            </div>
+          </div>
+          <p class="feed-note">This feed is provided strictly for testing purposes and is not bundled with the app.</p>
+        </section>
+
+        <section>
           <h2>Player Tips</h2>
           <ul>
             <li><strong>iPhone Rotation:</strong> Rotating from portrait to landscape automatically switches the player to fullscreen (and back to portrait when rotated upright).</li>
@@ -179,5 +248,29 @@
         <a href="/">heywhatson.tv</a> · <a href="/app/">App</a> · <a href="/privacy/">Privacy Policy</a>
       </footer>
     </div>
+    <script>
+      (() => {
+        const copyBtn = document.getElementById('copy-m3u-btn');
+        const urlEl = document.getElementById('m3u-url');
+        if (copyBtn && urlEl) {
+          copyBtn.addEventListener('click', async () => {
+            const value = urlEl.textContent.trim();
+            try {
+              await navigator.clipboard.writeText(value);
+              copyBtn.textContent = 'Copied';
+              window.setTimeout(() => {
+                copyBtn.textContent = 'Copy URL';
+              }, 1800);
+            } catch {
+              const range = document.createRange();
+              range.selectNodeContents(urlEl);
+              const sel = window.getSelection();
+              sel.removeAllRanges();
+              sel.addRange(range);
+            }
+          });
+        }
+      })();
+    </script>
   </body>
 </html>
