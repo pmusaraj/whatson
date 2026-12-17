@@ -653,12 +653,38 @@
       "aliases": [
         "talkSPORT",
         "talkSPORT Live",
-        "talkSPORT 2",
         "talkSPORT International"
       ],
       "tvgIds": [
-        "talkSPORT.uk",
-        "talkSPORT2.uk"
+        "talkSPORT.radio",
+        "talkSPORT.uk"
+      ],
+      "competitions": [
+        "Premier League",
+        "EFL Championship",
+        "FA Cup",
+        "EFL Cup",
+        "Champions League",
+        "Europa League",
+        "Conference League",
+        "FIFA World Cup"
+      ]
+    },
+    {
+      "stationId": "radio:uk:talksport-2",
+      "name": "talkSPORT 2",
+      "shortName": "talkSPORT 2",
+      "showName": "GameDay & Live Commentary",
+      "language": "en",
+      "country": "UK",
+      "mediaKind": "radio_only",
+      "aliases": [
+        "talkSPORT 2",
+        "talkSPORT2"
+      ],
+      "tvgIds": [
+        "talkSPORT2.uk",
+        "talkSPORT2.radio"
       ],
       "competitions": [
         "Premier League",

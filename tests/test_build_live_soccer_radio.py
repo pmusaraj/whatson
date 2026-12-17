@@ -16,7 +16,7 @@ class BuildLiveSoccerRadioTest(unittest.TestCase):
     def test_real_station_registry_schema_and_no_urls(self):
         languages, stations = build_live_soccer_radio.load_station_registry(self.stations_path)
         self.assertEqual(set(languages), {"en", "fr", "es", "it", "pt"})
-        self.assertEqual(len(stations), 23)
+        self.assertEqual(len(stations), 24)
 
         seen_ids = set()
         for station in stations:
@@ -31,6 +31,8 @@ class BuildLiveSoccerRadioTest(unittest.TestCase):
             serialized = json.dumps(station)
             self.assertNotIn("http://", serialized)
             self.assertNotIn("https://", serialized)
+
+        self.assertIn("radio:uk:talksport-2", seen_ids)
 
     def test_matches_competitions_clusters_multiplexes_and_gates_sky_sports_news(self):
         with tempfile.TemporaryDirectory() as tmp:
