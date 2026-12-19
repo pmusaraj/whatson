@@ -421,6 +421,47 @@ class BuildEditorPicksTest(unittest.TestCase):
         self.assertNotIn("temperature", body_for("claude-haiku-5-5"))
         self.assertEqual(body_for("deepseek-v4.1-flash")["temperature"], 0)
 
+    def test_muse_ember_model_config_and_prompt_guidance(self):
+        self.assertEqual(
+            build_editor_picks.OPENCODE_GO_MODELS,
+            ("muse-ember-1.1", "gpt-6-luna", "claude-haiku-5-5"),
+        )
+        candidate = {
+            "id": "event-1",
+            "country": "ES",
+            "channelName": "Sports One",
+            "title": "Team A vs Team B",
+            "startAt": "2026-09-04T18:00:00Z",
+            "endAt": "2026-09-04T20:00:00Z",
+        }
+
+        def body_for(model):
+            response = io.BytesIO(b'{"choices":[{"message":{"content":"{\\"picks\\":[]}"}}]}')
+            opener = Mock(return_value=response)
+            with patch.object(build_editor_picks, "OPENCODE_GO_MODELS", (model,)):
+                build_editor_picks.select_with_opencode_go([candidate], "key", opener=opener)
+            return json.loads(opener.call_args.args[0].data)
+
+        muse_body = body_for("muse-ember-1.1")
+        self.assertEqual(muse_body["reasoning_effort"], "low")
+        self.assertEqual(muse_body["max_tokens"], 16000)
+        self.assertEqual(muse_body["temperature"], 0)
+
+        luna_body = body_for("gpt-6-luna")
+        self.assertNotIn("reasoning_effort", luna_body)
+        self.assertEqual(luna_body["max_tokens"], 16000)
+        self.assertEqual(luna_body["temperature"], 0)
+
+        haiku_body = body_for("claude-haiku-5-5")
+        self.assertNotIn("reasoning_effort", haiku_body)
+        self.assertNotIn("temperature", haiku_body)
+        self.assertEqual(haiku_body["max_tokens"], 16000)
+
+        prompt_text = muse_body["messages"][1]["content"]
+        self.assertIn("Balance top-5 European football with major live events in other flagship sports", prompt_text)
+        self.assertIn('Team A vs Team B — La Liga', prompt_text)
+        self.assertIn('not "LaLiga EA Sports"', prompt_text)
+
     def test_answer_extracted_from_reasoning_content(self):
         thinking = "We need answer JSON only. Considering all candidates carefully..."
         answer = '{"picks":[]}'
@@ -527,16 +568,20 @@ class BuildEditorPicksTest(unittest.TestCase):
                 prompt = json.loads(request.data)["messages"][1]["content"]
                 public = json.loads(prompt.split("Candidates:\n")[1].split("\n\nReturn JSON only")[0])
                 supplied = {c["channel"]: c for c in public}
-                self.assertTrue(set.union(*expected) <= supplied.keys())
-                self.assertIn("different", supplied)
-                self.assertTrue({"replay", "previously-shown", "late", "expired"}.isdisjoint(supplied))
-                self.assertIn("Leeds et Newcastle", supplied["CanalPlusFoot.fr"]["description"])
-                self.assertIn("Villarreal v Real Betis", supplied["1638/premier-sports-1-hd"]["subtitle"])
                 selected = json.loads(prompt.split("Selected events:\n")[1].split("\n\nCandidates:\n")[0])
                 self.assertEqual(len(selected), 1)
                 self.assertTrue(all("highlightType" not in c for c in public))
                 channels = next(channels for channels in expected
-                                if any(supplied[channel]["id"] in selected[0]["pick_ids"] for channel in channels))
+                                if any(channel in supplied and supplied[channel]["id"] in selected[0]["pick_ids"] for channel in channels))
+                self.assertTrue(channels <= supplied.keys())
+                self.assertIn("different", supplied)
+                other_seed = "DAZN1.uk" if "DAZN2.uk" in channels else "DAZN2.uk"
+                self.assertNotIn(other_seed, supplied)
+                self.assertTrue({"replay", "previously-shown", "late", "expired"}.isdisjoint(supplied))
+                if "CanalPlusFoot.fr" in supplied:
+                    self.assertIn("Leeds et Newcastle", supplied["CanalPlusFoot.fr"]["description"])
+                if "1638/premier-sports-1-hd" in supplied:
+                    self.assertIn("Villarreal v Real Betis", supplied["1638/premier-sports-1-hd"]["subtitle"])
                 groups = [{"title": "Same event", "pick_ids": [supplied[channel]["id"] for channel in sorted(channels)]}]
                 return io.BytesIO(json.dumps({"choices": [{"message": {"content": json.dumps({"picks": groups})}}]}).encode())
 
@@ -641,15 +686,42 @@ class BuildEditorPicksTest(unittest.TestCase):
             for pick in expanded:
                 self.assertEqual([c["sourceTitle"] for c in pick["channels"]], [pick["title"]])
 
-            # Independent requests must still reject one broadcast used by two events.
+            # Other events' seeds and already-claimed non-seed broadcasts are
+            # blocked from later expansion prompts so picks stay disjoint.
+            shared_program = {
+                **self.program("Match Day Coverage", "2026-09-04T18:00:00Z"),
+                "categories": [],
+            }
+            self.write_country(path, "US", [
+                {"id": "MLSSeasonPass.us", "name": "MLS", "programs": programs},
+                {"id": "Shared.us", "name": "Shared", "programs": [shared_program]},
+            ])
+            seen_candidates = []
+
             def reuse_broadcast(request, **kwargs):
                 prompt = json.loads(request.data)["messages"][1]["content"]
                 public = json.loads(prompt.split("Candidates:\n")[1].split("\n\nReturn JSON only")[0])
+                seen_candidates.append(public)
                 group = {"title": "Merged fixtures", "pick_ids": [c["id"] for c in public]}
                 return io.BytesIO(json.dumps({"choices": [{"message": {"content": json.dumps({"picks": [group]})}}]}).encode())
 
-            with self.assertRaisesRegex(ValueError, "reused broadcasts"):
-                build_editor_picks.expand_with_opencode_go(seeds, "key", path, now, opener=reuse_broadcast)
+            expanded_disjoint = build_editor_picks.expand_with_opencode_go(seeds, "key", path, now, opener=reuse_broadcast)
+            self.assertEqual(len(seen_candidates), 2)
+            self.assertEqual([c["channel"] for c in seen_candidates[0]], ["MLS", "Shared"])
+            self.assertEqual([c["channel"] for c in seen_candidates[1]], ["MLS"])
+            self.assertEqual(len(expanded_disjoint[0]["channels"]), 2)
+            self.assertEqual(len(expanded_disjoint[1]["channels"]), 1)
+            self.assertTrue(
+                {c["channelId"] for c in expanded_disjoint[0]["channels"]} != {c["channelId"] for c in expanded_disjoint[1]["channels"]}
+            )
+
+            # Defensive guard still rejects if a model call somehow returns an already-used broadcast.
+            with patch.object(
+                build_editor_picks,
+                "select_with_opencode_go",
+                side_effect=[[seeds[0]], [seeds[0]]],
+            ), self.assertRaisesRegex(ValueError, "reused broadcasts"):
+                build_editor_picks.expand_with_opencode_go(seeds, "key", path, now)
 
     def test_http_403_skips_picks_but_other_http_errors_still_fail(self):
         from email.message import Message
